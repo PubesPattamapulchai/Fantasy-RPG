@@ -1,0 +1,255 @@
+# Emberfall — Phase 3 Art Direction
+
+Status: draft direction note, 2026-08-12. Scope of this document: **direction only** — no
+sub-pass production has started. Written per `PC_POLISH_ROADMAP.md` Phase 3's own
+recommendation ("a short art-direction note... before mass-producing assets, so #2–#7 don't
+drift into inconsistent styles per §76").
+
+This is the reference every later Phase 3 sub-pass (combat feedback → spell effects →
+lighting → boss visuals → environment/biome → character readability → UI/typography) gets
+checked against. If a later pass wants to deviate from a rule here, that's a conversation to
+have explicitly, not something to drift into silently.
+
+Grounded against the actual codebase as of this session: `renderer2d-v14.js` (procedural
+Canvas2D drawing — there are no sprite sheets to art-direct, every silhouette is drawn by
+code), `reforged.css` (the established battle-action color legend), `styles.css` (enemy-intent
+danger coloring), and `game.js` (job/enemy/boss data). Nothing here proposes a rendering
+pipeline change — everything is achievable with `drawEnemy`, `burst()`, and the existing
+layered-canvas/lighting approach `QUALITY_AUDIT_V15.md` already documents as in place.
+
+## Guardrails (non-negotiable, carried over from the project's original spec)
+
+1. Stay fully 2D. No 3D conversion, ever — no exception "looks more premium" earns.
+2. Combat readability outranks aesthetics. Every VFX decision gets checked against "does this
+   make it harder to track myself, the enemy, projectiles, or danger during a fight" before
+   "does this look good."
+3. No placeholder art presented as final. If a template piece here is a stand-in for
+   eventual polish, this document says so explicitly.
+4. Don't touch working systems while chasing polish — every example below is additive to
+   `drawEnemy`/`burst()`, not a rewrite of them.
+
+---
+
+## 1. Palette rules
+
+### 1.1 Two color systems already exist in this game. Phase 3 must not collide with either.
+
+**System A — battle-action UI legend** (`reforged.css` `:root`, wired in the `.battle-actions
+[data-action=...]` rules). This is a left-edge color bar on every battle button, and it
+already means something specific to a returning player:
+
+| Color | Token | Currently means |
+|---|---|---|
+| Ember / orange-red `#e46c42` | `--rf-ember` | Offensive action (attack, skill1/2, weapon technique, burst, execute) |
+| Blue `#72b8da` | `--rf-blue` | Reactive/defensive action (guard, dodge, parry, position, reaction) |
+| Violet `#a88be8` | `--rf-violet` | Party/tactic action (companion, party tactic, inspire) |
+| Green `#79c693` | `--rf-green` | Consumable/environment action (potion, bomb, environment) |
+| Gold `#f3c86b` | `--rf-gold` | "Recommended" highlight (any category) |
+
+**System B — enemy intent telegraph** (`renderer2d-v14.js` `drawBattle`, the pulsing ellipse
+ring around the enemy): `attack`→`#e9a56a` (orange), `ultimate`→`#ff4057` (red),
+`hex`→`#b877ff` (purple), `mend`→`#72dc99` (green), `brace`→`#7dc8ff` (blue). Plus
+`styles.css`'s standalone `.enemy-intent.danger` red (`#ff9b85`/`#b8463d`) for the text/icon
+version of a dangerous telegraph.
+
+**Rule:** neither system is "available" for Phase 3 to repurpose as a general mood palette.
+Concretely:
+
+- Never give a player spell or hit-VFX a saturated red bloom as its *signature* color — red at
+  that saturation reads as "enemy ultimate incoming" (System B) to a player who's learned the
+  game. Reserve red-family accents for actual danger cues (low-HP vignette, ultimate
+  telegraphs, hazard terrain).
+- Gold glow is reserved for reward/recommendation moments (loot reveal, level-up, the
+  `.recommended` action highlight, boss-relic pickup). Don't reuse it as a generic "cast
+  flash" color for a spell that isn't a payoff moment.
+- Violet is already "party/support" in the UI legend. It's fine for the Arcanist's *personal*
+  arcane identity below (that's a job-color decision, System C, see 1.2) but shouldn't leak
+  into, say, a generic "buff applied" screen flash — use green (already the
+  consumable/support-outcome color) for that instead, to stay consistent with System A.
+- Intent-telegraph colors (System B) are reserved for the telegraph ring specifically. A boss's
+  *ambient* identity glow (its eyes, its rim light) must read as visually distinct from the
+  ring that appears over it a beat before it attacks — they're different signals and must not
+  fuse into one blob of color. See the Sewer Tyrant template in §3 for how this plays out
+  concretely.
+
+### 1.2 System C — biome palettes (already exists, extend, don't replace)
+
+`renderer2d-v14.js`'s `palettes` object defines `sky/far/ground/path/water/accent/fog` per
+biome (15 biomes today, `grass` through `core`). This is the environment-pass foundation for
+§44–46 — new decor, lighting, and parallax layers should pull their base hues from the
+existing per-biome `accent`/`fog` values rather than inventing a parallel palette per biome.
+Two observations to carry into the environment pass:
+
+- The late-campaign biomes (`citadel`, `core`) already shift toward warm red/ember accents
+  (`#ff775f`, `#ff884e`) — that's a deliberate "hell/ember" escalation as the campaign
+  progresses toward Malachar. Don't undercut it by introducing warm-red accents in early
+  biomes for unrelated reasons (that reads as "getting close to the end" prematurely).
+- `dungeon` and `glass` both use violet accents (`#a884ff`, `#c9a9ff`) — close enough to
+  System A's party-violet that dungeon spell/lighting VFX should lean slightly cooler/bluer
+  than pure violet where possible, so a dungeon ambient glow doesn't get misread as a
+  party-buff flash mid-fight.
+
+### 1.3 System D — job identity colors (already exists, this is what spell VFX should draw from)
+
+Every job in `JOBS` already has a 4-color array (body/skin/cloth/accent-ish, used for the
+hero sprite). These are the *correct* source for that job's spell/weapon VFX color — not
+System A, not a new invented palette:
+
+| Job | Colors | Accent read |
+|---|---|---|
+| Vanguard | `#6a3822 #efb17c #345f9c #65b7e8` | steel blue |
+| Arcanist | `#362543 #e5a779 #68458a #b68cff` | arcane violet |
+| Ranger | `#704425 #e8aa78 #356b43 #83cf69` | forest green |
+| Paladin | `#c6b78c #e8ac7c #526b8f #f0d66d` | holy gold |
+| Rogue | `#2d2830 #dda070 #3a3947 #ab76c8` | shadow violet-grey |
+| Cleric | `#d8c7a3 #e7aa7d #735d8e #efe6a6` | pale radiant |
+| Spellblade | `#433044 #e5a776 #2f6485 #e06d72` | ember-rose |
+
+Rule: a job's skill VFX should read as *that job's* accent color family, so a player glances at
+the battle stage and knows who's acting before reading a name. This is what makes the §51
+spell-effects pass (14 base skills) tractable as a system instead of 14 independent
+inventions — pick the accent read, then vary shape/timing per skill, not color per skill.
+
+---
+
+## 2. Silhouette language (feeds §54, defined here so §54 has rules to apply)
+
+`drawEnemy` already sorts every enemy into one of five body-shape families by name/sprite
+substring match: **slime** (blob), **bird** (winged, for ranged/flying), **beast**
+(quadruped, low stance), **caster** (robed, tall narrow silhouette), **armored** (blocky,
+visor band). This is a real, working taxonomy — Phase 3 should extend it, not replace it.
+
+Today, "basic vs. elite vs. boss" within a family is handled by exactly two things: a uniform
+1.18× scale bump and a colored rim-ring outline (`drawEnemy` line ~158) — applied identically
+regardless of family. That's a gap: a boss-tier slime and a boss-tier armored guard currently
+get the *same* differentiation treatment (bigger + ring) instead of a family-appropriate one,
+which under-serves §54's "identifiable without reading text" goal for the highest-stakes
+enemies in the game.
+
+**Rule for the boss/elite pass (§55) to follow:** tier differentiation should be
+**silhouette-additive**, not just scale-and-glow:
+
+- **Basic** (trash mob): family shape only, family default colors, no rim ring.
+- **Elite**: family shape + one silhouette addition appropriate to the family (a spike, a
+  banner, a second weapon) + the existing rim ring at reduced opacity (already `.35` per the
+  code — keep as-is).
+- **Boss**: family shape + a *unique*, boss-specific silhouette addition (not shared with any
+  trash mob of the same family) + a signature accent color distinct from the family default +
+  the existing rim ring at full opacity (already `.58` — keep as-is).
+
+**Ranged-readability note for later use:** the `bird` family already gets this mostly for
+free (wings read as "not melee" instantly). Non-bird ranged enemies, when they're introduced
+or revisited, should get an explicit held-weapon/orb silhouette cue (a visible bow curve, a
+floating projectile) rather than relying on players to learn "this one shoots from range" by
+getting hit once — same "identifiable without reading text" bar §54 sets for melee vs. caster.
+
+---
+
+## 3. Fully-realized template #1 — Sewer Tyrant (boss)
+
+Chosen deliberately: it's the campaign's **first boss** (`game.js`, `sewerTyrant`, Greymoor
+Sewers, quest stage 7→8), so it's also the first real test of whether §55's "unique per boss"
+goal is being hit, and it's a concrete case of the silhouette gap above — not a hypothetical.
+
+**Current state (verified in `drawEnemy`):** `sprite: 'rat boss'`. The name-match at line 147
+puts it in the same color bucket as *every generic beast* (`wolf`/`beast`/`rat` all share
+`body:'#5e584f', accent:'#e9bd84'`), and the shape-match puts it in the same `isBeast` silhouette
+branch as the common `sewerRat` trash mobs fought in the *same dungeon*, moments earlier, on
+the same screen. Right now the only things that visually separate the Tyrant from a regular
+sewer rat are the 1.18× scale and the rim ring — exactly the generic gap §2 describes. This is
+placeholder-tier differentiation, not final (flagging per guardrail #3 above).
+
+**Direction for the template:**
+
+- **Palette:** drop the shared beast tan/grey. Give the Tyrant a **signature bile-green**
+  accent (`#9fd94a`) — distinct from the dungeon biome's own violet accent (`#a884ff`, so it
+  doesn't camouflage into ambient lighting) and distinct from every intent-telegraph color in
+  System B (so its ambient eye-glow/rim-light never gets confused with the ring that appears
+  over it right before it acts). Body darkens to a greasy near-black brown (`#241c17`,
+  down from `#5e584f`) — filthier and more "boss of a flooded sewer" than a plain rat's soft
+  grey-brown, and it makes the green accent pop harder against it.
+- **Silhouette addition (boss-unique, not shared with `sewerRat`/`sludge`):** a ragged
+  "regal" collar built from scavenged bone and bent metal around the neck/shoulder line —
+  reads as crown-like at a glance (boss signal) while staying in-fiction (a sewer-rat warlord
+  wearing what it's scavenged, not a fantasy-generic crown). Drawn as an added arc of jagged
+  triangles behind the existing beast-body path, so it doesn't require touching the shared
+  `isBeast` drawing branch other enemies rely on — additive, not a rewrite (guardrail #4).
+  Silhouette also widens ~15% beyond the existing 1.18× boss scale specifically at the
+  shoulder line (not a uniform scale-up) so the collar reads even at the small on-screen size
+  bosses render at during their intro beat.
+- **VFX timing (feeds the combat-feedback pass, §52):** phase transitions (already confirmed
+  working via live playtest per `PC_POLISH_ROADMAP.md` Phase 1) should trigger one `burst()`
+  call in the signature bile-green at each threshold, distinct from the existing generic hit
+  `burst()` calls — the phase change should visually announce itself in the boss's own color,
+  not just via the HP-bar threshold and a generic hit-flash.
+- **Explicitly placeholder:** this document specs palette/silhouette/timing intent only. No
+  canvas code has been written for this yet — implementation belongs to a scoped
+  `emberfall-feature-builder` task against `drawEnemy`, done and playtested before it's called
+  final, per the roadmap's boss-visual-pass sequencing ("one boss at a time, playtested
+  immediately after").
+
+---
+
+## 4. Fully-realized template #2 — Arc Bolt (Arcanist base skill)
+
+Chosen deliberately: it's the first skill of the first spellcasting job players unlock
+(`JOBS.arcanist.skills[0]`, cost 4 MP, "reliable magic damage"), meaning it's also the
+**highest-frequency** spell VFX in the game once an Arcanist is in the party — cast constantly,
+every battle. That frequency is itself a design constraint the template needs to demonstrate:
+a spammable base skill needs to be *fast and cheap-reading*, not a showpiece. Save the
+showpiece treatment for `Starfall` (the Arcanist's second, expensive skill) — see the tiering
+rule at the end of this section.
+
+**Color:** System D's Arcanist accent, `#b68cff` (arcane violet), core-bright to near-white at
+the leading edge. This is intentionally a different visual register from the dungeon biome's
+own violet (`#a884ff`, §1.2) — the spell reads as *warmer/brighter* violet against a *cooler*
+ambient background, so it doesn't disappear into a dungeon backdrop specifically (the one
+biome where this job is statistically most likely to be fighting, being magic-vs-corrupted
+content).
+
+**Cast (≈150ms):** a small rotating glyph-ring forms at the staff tip, flaring from dim violet
+to near-white. Short and skippable-feeling on purpose — this is not the moment to make the
+player wait.
+
+**Travel (≈120–180ms):** compact comet/teardrop shape, not a long beam — violet core, white-hot
+leading point, thin trail using the existing `burst()` particle system (sparse count, short
+`life`, reusing the Arcanist accent as the burst `color` argument — no new particle system
+needed, this is a parameter choice on the existing call).
+
+**Impact:** one tight, fast-decaying `burst()` (roughly 14–18 particles, per the existing
+`burst()` signature) plus a single-frame small flash ring at the impact point. Explicitly
+**no** full-screen flash and **no** screen shake for this skill — per guardrail #2, a
+constantly-repeating base attack must never compete with reading the enemy's HP bar or its
+next telegraph. Screen-level feedback (shake, full-frame flash) is reserved for the *next*
+tier up.
+
+**The tiering rule this template establishes for the rest of §51:** VFX weight should scale
+with a skill's MP cost / role, not be uniform across a job's kit:
+
+- **Base/spam skills** (cost ≤ ~5, e.g. Arc Bolt, Power Strike, Twin Shot): fast cast, compact
+  travel, localized impact only — this template.
+- **Signature/expensive skills** (cost ~7–9, e.g. Starfall, War Cry, Venom Arrow): earn a
+  bigger silhouette (wider spread, longer travel, a brief screen-level accent like the
+  existing boss vignette treatment in `drawBattle`) — sequenced later in §51, not attempted in
+  this note.
+- **Ultimates:** the biggest treatment in the game, reserved for genuinely rare moments.
+
+This mirrors what the codebase already does for enemy intents (`ultimate` gets the thickest,
+fastest-pulsing ring in System B) — Phase 3 should apply the same "rarity earns spectacle"
+logic to the player's own kit instead of treating every skill as equally flashy.
+
+---
+
+## 5. What this note does *not* decide
+
+Per the roadmap's own sequencing, this is direction only. Not yet decided, and each is its own
+future session:
+
+- Actual canvas implementation of either template (both are specs, not code).
+- Which of Phase 3's 7 sub-passes to attempt next, or in what combination — that's a separate
+  go/no-go conversation per the roadmap.
+- Lighting-pass specifics (§47/§49) beyond "don't introduce a palette that fights System A–D
+  above" — needs its own pass once combat-feedback (§52) establishes VFX timing conventions
+  this note only started (Arc Bolt) rather than completed.
+- UI/typography (§58) — deliberately out of scope until the gameplay-visible passes are stable,
+  per the roadmap's own ordering rationale.
