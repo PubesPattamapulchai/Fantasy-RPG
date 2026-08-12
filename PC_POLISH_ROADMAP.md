@@ -391,8 +391,15 @@ by what's most visible to the player first:
      and cast Arc Bolt as Arcanist (spell-glow projectile). Zero console errors across all of it.
 4. **Boss visual pass (§55)** — unique silhouette/intro/phase-change/death per boss, done one
    boss at a time, playtested immediately after each (ties back into Phase 1's boss-fight
-   testing). **First boss done, 2026-08-12, live-verified — Sewer Tyrant.** 7 more bosses
-   remain (mireHydra, forgeGuardian, sunWyrm, prismGolem, iceKnight, tempestRoc, malachar), each
+   testing). **First boss done, 2026-08-12, live-verified — Sewer Tyrant.** 8 more bosses
+   remain — 7 with an entry in `BOSS_RELICS` (`mireHydra`, `forgeGuardian`, `sunWyrm`,
+   `prismGolem`, `iceKnight`, `tempestRoc`, `malachar`) plus one without, `crownDevourer` ("The
+   Crown Devourer", `crownCore` location, quest stage 38→39) — the true final boss, fought
+   *after* Malachar; missed on the first pass through this list since `BOSS_RELICS` doesn't
+   cover it and it's easy to assume Malachar is the last one. `README.md`'s "Nine boss
+   encounters" count is what caught the miscount — worth cross-checking `game.js`'s `ENEMIES`
+   table directly (`boss:true` entries) rather than trusting `BOSS_RELICS` as the boss list next
+   time. Each of these 8 remaining bosses gets
    its own future session per the roadmap's own "one at a time" sequencing.
    - **Corrected a factual error** made in `PHASE3_ART_DIRECTION.md` while planning this pass:
      that doc originally claimed the Sewer Tyrant matched `drawEnemy`'s `isBeast` silhouette
@@ -412,7 +419,7 @@ by what's most visible to the player first:
      adds a boss-unique jagged bone/metal "collar" silhouette no trash mob of the same family
      has, and widens the torso ~15% at the shoulder. A matching `BOSS_SIGNATURE_COLOR` table in
      `game.js` gives phase transitions a bile-green burst instead of the generic hit-flash
-     color. Both tables are keyed and structured to extend cleanly as the remaining 7 bosses
+     color. Both tables are keyed and structured to extend cleanly as the remaining 8 bosses
      each get their own pass — no other enemy's rendering is touched (every addition is gated
      behind the per-boss identity lookup, `null` for anything not in the table).
    - **Live-verified**: fought the Tyrant live via save-edit fast-travel. Canvas pixel-sampled
@@ -485,11 +492,14 @@ commit-by-commit trail (each phase/sub-pass landed as its own commit with a deta
 sequence.**
 - Done and live-verified this session: art-direction note (`PHASE3_ART_DIRECTION.md`), combat
   feedback pass (§52), spell effects pass (§51, all 14 base-kit skills), lighting pass
-  (§47/§49), and boss visual pass (§55) started — Sewer Tyrant done, 7 bosses remaining.
-- **Immediate next step, same sub-pass:** the remaining 7 bosses for §55, one at a time per the
+  (§47/§49), and boss visual pass (§55) started — Sewer Tyrant done, 8 bosses remaining (see the
+  Phase 3 §4 note above — `crownDevourer` doesn't have a `BOSS_RELICS` entry, so it's easy to
+  undercount this list at 7 if you only check that table).
+- **Immediate next step, same sub-pass:** the remaining 8 bosses for §55, one at a time per the
   roadmap's own sequencing — `mireHydra`, `forgeGuardian`, `sunWyrm`, `prismGolem`, `iceKnight`,
-  `tempestRoc`, `malachar` (final boss). Each needs its own `BOSS_IDENTITY` entry in
-  `renderer2d-v14.js` and `BOSS_SIGNATURE_COLOR` entry in `game.js` (the pattern is now
+  `tempestRoc`, `malachar`, and `crownDevourer` (the true final boss, fought after Malachar).
+  Each needs its own `BOSS_IDENTITY` entry in `renderer2d-v14.js` and `BOSS_SIGNATURE_COLOR`
+  entry in `game.js` (the pattern is now
   established and reusable), plus its own live playtest before being called done — don't batch
   multiple bosses into one unverified pass.
 - **Not started:** environment/biome pass (§44–46), character/enemy readability pass (§54),

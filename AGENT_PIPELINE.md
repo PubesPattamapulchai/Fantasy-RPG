@@ -73,6 +73,32 @@ genuine attempts, that's the signal to hand off to `emberfall-bugfixer` (opus) r
 grinding — the routing table above already encodes this, but it's worth remembering the
 *reason*: cost-effective triage first, strong reasoning only once triage says it's needed.
 
+## Known gap: these agents may not be dispatchable in every session
+
+Hit this hard the session that ran Phase 3's combat feedback / spell effects / lighting / first
+boss visual pass: every `Agent` tool call with `subagent_type` set to `emberfall-art-director`,
+`emberfall-playtester`, or `emberfall-feature-builder` failed with `Agent type '...' not found`
+— even though the matching `.claude/agents/*.md` file existed on disk with correct frontmatter
+(`name:` matching exactly what was passed). The harness's own available-agent listing that
+session only ever named the six built-ins (`claude`, `claude-code-guide`, `Explore`,
+`general-purpose`, `Plan`, `statusline-setup`); none of this project's custom agents appeared in
+it, in any order, at any point in the session. Retrying didn't help — it's not a race with the
+file being written, the file was already committed and present before the session started.
+
+**Workaround that worked:** read the target agent's `.claude/agents/*.md` file directly with
+Read, then carry out its instructions inline in the main conversation instead of dispatching —
+same research steps, same guardrails, same "verify live before calling it done" discipline the
+agent file itself describes, just without the actual subagent sandboxing/context isolation. All
+of that session's Phase 3 work (art-direction note, combat feedback pass, spell effects pass,
+lighting pass, Sewer Tyrant boss visual) was done this way and is recorded as such in
+`PC_POLISH_ROADMAP.md`'s commit messages, not attributed to an agent dispatch that didn't
+actually happen.
+
+**If this recurs:** don't burn more than one or two retries on the `Agent` call before falling
+back to reading the `.md` directly — the failure mode above showed no signs of being transient
+within that session. Worth checking early in a fresh session whether custom agents resolve at
+all (try dispatching to any one of them) before planning work that assumes they will.
+
 ## How this maps onto `PC_POLISH_ROADMAP.md`
 
 - **Phase 1 (bug sweep)** and **Phase 2 (settings/rebinding)**: already done, using exactly

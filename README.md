@@ -1,6 +1,6 @@
 # Emberfall: Eclipse Roads Edition
 
-A large, dependency-free dark-fantasy RPG built with vanilla HTML, CSS, and JavaScript. Eclipse Roads Edition combines the existing tabletop campaign systems with a faster cinematic action-RPG layer: stamina dodging, interactive battlefields, weapon affixes, enemy telegraphs, multi-phase bosses, companion commands, damage affinities, and stronger visual effects. It runs entirely in the browser and is ready for GitHub Pages.
+A large, dependency-free dark-fantasy RPG built with vanilla HTML, CSS, and JavaScript. Eclipse Roads Edition combines the existing tabletop campaign systems with a faster cinematic action-RPG layer: stamina dodging, interactive battlefields, weapon affixes, enemy telegraphs, multi-phase bosses, companion commands, damage affinities, and stronger visual effects. It runs entirely in the browser and is ready for GitHub Pages, with an optional standalone Windows desktop build available too (see Windows Desktop Edition below).
 
 ![Emberfall concept artwork](assets/promo.png)
 
@@ -69,7 +69,9 @@ Progression also includes:
 - Repeatable scaling arena battles in Ironridge
 - Gathering nodes and hidden treasure
 - Optional Crystal Cavern exploration
-- Day-to-night tint cycle
+- Dynamic per-biome atmospheric lighting: warm ember-lit tint in the citadel/core/mine areas,
+  a cool moonlit tint in the northern/high biomes, plus torches, lamps, shrines, and spell
+  casts that light their surroundings rather than only glowing in place
 - Nine boss encounters
 - 26 enemy types
 - A complete ending with campaign statistics
@@ -103,6 +105,8 @@ Battles now include a more interactive action system:
 - Mute: M
 - Battle shortcuts: 1–9 select core actions; `0` Dodge; `E` use the battlefield; Space or Enter confirms a timed strike
 - Mobile: On-screen D-pad, action button, and touch-friendly battle controls
+- All of the above are defaults, not fixed: Options → Key Bindings lets every movement, menu,
+  and battle action be individually rebound, in both the browser and desktop builds.
 
 ## Run locally
 
@@ -175,6 +179,27 @@ This package is now a touch-first Progressive Web App (PWA) for Android and iPho
 Landscape orientation gives the largest battle view, but portrait mode is fully supported.
 
 
+## Windows Desktop Edition
+
+Emberfall also ships as a standalone Windows desktop app, built with Electron
+(`electron/main.js`, `electron/preload.js`) on top of the same `index.html`/`game.js` the
+browser build uses — nothing about the core game changes between the two.
+
+- `npm start` runs the desktop app in dev mode; `npm run dist:win` produces a portable `.exe`
+  and an NSIS installer via `electron-builder` (build output goes to `dist/`, which is
+  gitignored — packaged executables are never committed to this repository).
+- Save data persists to `%APPDATA%\Emberfall`, independent of the browser build's `localStorage`
+  saves.
+- Options → Display & Performance adds an FPS cap (Uncapped/30/60/120), UI scale, brightness,
+  and screen-shake/effects intensity sliders — all of which also work in the browser build.
+  Only Window Mode (Windowed / Borderless-fullscreen / Fullscreen) and the resolution presets
+  (1280×720 up to 2560×1440) are desktop-exclusive, since they need real OS window control; the
+  Options screen hides those two specifically when the same `index.html` is opened in a plain
+  browser tab instead of the desktop app.
+- Full keyboard rebinding is also available here (see Controls above) — it's shared with the
+  browser build, not desktop-exclusive.
+
+
 ## Tabletop Roads upgrade
 - Four permanent companions with exploration and combat passives.
 - Six ability scores and d20-style checks with DCs, natural 20s/1s, consequences, rewards, and Inspiration rerolls.
@@ -221,6 +246,12 @@ The mechanics, names, art direction, code, and setting remain original to Emberf
 
 ## Repository safety
 
-This game is a static browser/PWA project and does not require Windows executables. The included `.gitignore` blocks common executable, installer, script, temporary, secret, and archive files, including `update_task.exe`.
+The core game is a static browser/PWA project and does not require Windows executables to
+play. The optional Windows Desktop Edition (above) intentionally *produces* a `.exe`/installer
+via `electron-builder`, but that build output is never committed — it's written to `dist/`,
+which along with `*.exe`/`*.msi`/`*.dll` and other executable/installer/script patterns is
+blocked by the included `.gitignore` (which also explicitly blocks `update_task.exe`, the
+filename seen in a past antivirus false-positive report). The repository itself — source only —
+stays executable-free either way.
 
 If an executable was already committed before `.gitignore` was added, remove it from Git tracking and commit that removal. `.gitignore` only prevents new untracked files from being added.
