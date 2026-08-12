@@ -1604,6 +1604,20 @@
 
   function animateClass(element,className,duration=460){element.classList.remove(className);void element.offsetWidth;element.classList.add(className);setTimeout(()=>element.classList.remove(className),duration);}
   function flashBattle(red=false){ui.battleFlash.className=`battle-flash${red?' red':''}`;void ui.battleFlash.offsetWidth;ui.battleFlash.classList.add('flash');setTimeout(()=>ui.battleFlash.className='battle-flash',320);}
+  // Combat feedback pass (§52): hit-stop is its own single choke point, same idiom as
+  // shakeBattle()/burst() - callers trigger it here rather than freezing sprites/canvas
+  // themselves. Reuses the shakeIntensity pref (0% = off) since it's the same "camera impact"
+  // feel category as screen shake, and the reduced-motion guard every other combat FX uses.
+  function hitStop(ms=70){
+    if(document.body.classList.contains('pref-reduced-motion'))return;
+    ms=Math.round(ms*((window.EmberfallPrefs?.get('shakeIntensity')??100)/100));
+    if(ms<=0)return;
+    window.Emberfall2D?.hitStop?.(ms);
+    const sprites=[ui.battleHero,ui.enemySprite].filter(el=>el?.getAnimations);
+    sprites.forEach(el=>el.getAnimations({subtree:true}).forEach(a=>{try{a.pause();}catch(_){}}));
+    clearTimeout(hitStop._t);
+    hitStop._t=setTimeout(()=>sprites.forEach(el=>el.getAnimations({subtree:true}).forEach(a=>{try{a.play();}catch(_){}})),ms);
+  }
   function spawnFx(kind,text='',target='enemy'){
     window.dispatchEvent(new CustomEvent('emberfall:fx',{detail:{kind,text,target}}));
     const fx=document.createElement('span');
@@ -1632,7 +1646,7 @@
     if(interruptible&&enemy.hp>0&&(options.stagger||0)>=interruptNeed&&enemy.stagger>=60){state.battleMomentum=Math.min(100,state.battleMomentum+14);text=`INTERRUPTED! ${text}`;spawnFx('word','INTERRUPT');enemy.intent='attack';enemy.nextIntent=rollEnemyIntent(enemy);}
     if(affinity>1){text=`WEAKNESS! ${text}`;spawnFx('word',`${damageType.toUpperCase()} WEAKNESS`);}else if(affinity<1){text=`RESISTED. ${text}`;spawnFx('word',`${damageType.toUpperCase()} RESIST`);}
     ui.battleLog.textContent=text.replace('{damage}',damage);animateClass(ui.enemySprite,'hit-anim');animateClass(ui.battleHero,options.skill?'skill-anim':'attack-anim');spawnFx('number',`-${damage}`,'enemy');
-    if(options.slash!==false)spawnFx('slash');if(options.flash)flashBattle();
+    if(options.slash!==false)spawnFx('slash');if(options.flash){flashBattle();hitStop(options.skill?90:70);}
     if(enemy.stagger>=100&&enemy.hp>0){enemy.stagger=0;enemy.stunned=true;enemy.broken=true;state.battleMomentum=Math.min(100,state.battleMomentum+15);setTimeout(()=>spawnFx('word','BREAK!'),120);ui.battleLog.textContent+=` ${enemy.name} is BROKEN — the next hit deals increased damage!`;chord([196,147,98]);}
     if(options.skill&&!options.echo&&sigilIs('echo')&&enemy.hp>0&&Math.random()<.20){const echoDamage=Math.max(1,Math.floor(damage*.45));enemy.hp-=echoDamage;spawnFx('number',`-${echoDamage}`,'enemy');spawnFx('word','SKILL ECHO');ui.battleLog.textContent+=` Echo Sigil repeats ${echoDamage} damage.`;checkBossPhase(enemy);}
     checkBossPhase(enemy);return damage;

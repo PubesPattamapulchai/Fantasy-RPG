@@ -268,6 +268,34 @@ by what's most visible to the player first:
 1. **Combat feedback pass (§52)** — hit flash, weapon trails, stagger/hit-stop, damage
    numbers, camera shake tuning. Highest player-visible impact per unit of effort, and it's
    mostly VFX/timing code rather than new sprites, so it's the natural bridge from Phase 2.
+   **In progress, 2026-08-12.** Hit flash, damage numbers, and camera shake already existed
+   (Phase 2 made shake tunable) and needed no new work. Added the two genuinely missing
+   pieces:
+   - **Weapon trails.** `drawWeaponTrail()` in `renderer2d-v14.js`, called from `drawHumanoid`
+     for the hero only, on attack/skill/execute/burst actions: fans 3 fading "ghost" strokes
+     behind the current swing angle (no position history needed — derived from the same
+     `pulse` swing-progress value the weapon stroke itself already uses), colored with the
+     job's own accent (`colors[3]`, per `PHASE3_ART_DIRECTION.md`'s System D), gated on the
+     `effectsIntensity` pref and off under `pref-reduced-motion`.
+   - **Hit-stop.** New `hitStop(ms)` choke point in `game.js` (same idiom as `shakeBattle()`),
+     triggered wherever `applyEnemyDamage` already sets `options.flash` (crits, perfect
+     parries, executions, boss/skill hits — the moments already curated as "this hit matters").
+     Pauses the hero/enemy sprite's CSS animations via `Element.getAnimations({subtree:true})`
+     and freezes canvas pose motion via a new `window.Emberfall2D.hitStop()` (a `gameNow()`
+     clock in the renderer that briefly stops advancing for pose timing only — ambient/particle
+     motion keeps running so the whole screen doesn't appear to stall). Gated on the existing
+     `shakeIntensity` pref (0% = off) and off under reduced-motion.
+   - Caught and fixed one bug via code review before this ever ran live: the weapon-trail fade
+     math was initially inverted (older ghost strokes drew *more* opaque than the newest one).
+     Fixed to fade correctly (newest/closest-to-current-pose = most visible).
+   - **Not yet live-verified.** The Chrome extension browser automation this project's playtest
+     process depends on wasn't connected this session (environment issue, not a code issue), so
+     this is code-review-and-`node --check`-verified only — no live battle was actually driven.
+     **Recommend a hands-on playtest pass** (land a crit/skill hit in a real battle, confirm the
+     trail is visible and reads as the job's color, confirm sprites resume normally after the
+     hit-stop window with no stuck/frozen state, confirm no console errors) before calling this
+     item done. Stagger already existed as a gameplay mechanic (the BROKEN-state system) before
+     this pass; a dedicated stagger *visual* treatment beyond hit-stop was not attempted here.
 2. **Spell effects (§51)** — every job's two starting skills need a distinct cast/travel/
    impact identity. Start with the 7 jobs' base kit (14 skills) before touching Ultimates.
 3. **Lighting pass (§47, §49)** — dynamic light sources (torches, spell glow, moonlight),
@@ -325,13 +353,15 @@ lightweight art doesn't predict where the new particle/lighting work will actual
 
 Everything below is what remains as of 2026-08-12, now that Phases 1 and 2 are done.
 
-**Housekeeping (do first, costs nothing):**
-- Commit the Phase 1 + Phase 2 changes. Nothing from either phase has been committed yet —
-  `git status` still shows `game.js`, `reforged-ui.js`, `styles.css`, `modern2d.css`,
-  `reforged.css`, `electron/main.js`, `electron/preload.js`, `index.html`, `package.json`,
-  `service-worker.js` modified and `keybinds.js` new.
+**Housekeeping — done.** Phase 1 + Phase 2 changes are committed (`e320a37`). The Phase 3
+art-direction note (`PHASE3_ART_DIRECTION.md`) and the combat-feedback-pass code (weapon
+trails + hit-stop) are committed as well.
 
-**Hands-on `.exe` pass (cheap, but needs a real window — couldn't be automated this session):**
+**Hands-on `.exe`/browser pass (cheap, but needs a real window or a connected browser —
+couldn't be automated this session):**
+- Playtest the new combat-feedback-pass changes (weapon trails, hit-stop) in a real battle —
+  see the Phase 3 §1 note above for exactly what to check. Blocked this session by the Chrome
+  extension not being connected, not by anything in the code.
 - Alt-tab away during a live timed-strike window and confirm it auto-resolves as a miss
   instead of sticking (Phase 1 finding #1 — code review says it should be fine, never
   empirically reproduced).
