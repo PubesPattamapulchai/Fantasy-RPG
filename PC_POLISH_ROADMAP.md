@@ -432,9 +432,12 @@ by what's most visible to the player first:
    changes the most files.
 
 Each of the above needs actual art direction decisions (palette, silhouette language) made
-once and then applied consistently — recommend a short art-direction note (mood references,
-color rules per §77, one example enemy/spell fully realized as a template) before mass-
-producing assets, so #2–#7 don't drift into inconsistent styles per §76.
+once and then applied consistently — this happened: `PHASE3_ART_DIRECTION.md` (mood references,
+color rules per §77, one example enemy/spell fully realized as a template) was written before
+any of #1–#4 above started, and each of those four was explicitly checked against it (System D
+job colors driving spell/trail identity, the Sewer Tyrant template driving the boss visual
+pass) rather than improvising a palette per pass — the drift §76 warns about. Keep checking
+new work against that note as #5–#7 get picked up.
 
 ---
 
@@ -469,36 +472,50 @@ lightweight art doesn't predict where the new particle/lighting work will actual
 
 ## What's left
 
-Everything below is what remains as of 2026-08-12, now that Phases 1 and 2 are done.
+Everything below is what remains as of 2026-08-12, now that Phase 1, Phase 2, and four of
+Phase 3's seven sub-passes (art-direction note plus combat feedback, spell effects, and
+lighting) are done, plus the first of 8 bosses in the fifth sub-pass (boss visuals).
 
-**Housekeeping — done.** Phase 1 + Phase 2 changes are committed (`e320a37`). The Phase 3
-art-direction note (`PHASE3_ART_DIRECTION.md`) and the combat-feedback-pass code (weapon
-trails + hit-stop) are committed as well.
+**Housekeeping — done.** Phase 1 + Phase 2 changes are committed (`e320a37`). Every Phase 3
+change made this session — the art-direction note, combat feedback pass, spell effects pass,
+lighting pass, and the Sewer Tyrant boss visual — is committed; see `git log` for the
+commit-by-commit trail (each phase/sub-pass landed as its own commit with a detailed message).
 
-**Hands-on `.exe`/browser pass (cheap, but needs a real window or a connected browser —
-couldn't be automated this session):**
-- Playtest the new combat-feedback-pass changes (weapon trails, hit-stop) in a real battle —
-  see the Phase 3 §1 note above for exactly what to check. Blocked this session by the Chrome
-  extension not being connected, not by anything in the code.
+**Phase 3 — Graphics & visual overhaul. In progress, roughly half-through the 7-part
+sequence.**
+- Done and live-verified this session: art-direction note (`PHASE3_ART_DIRECTION.md`), combat
+  feedback pass (§52), spell effects pass (§51, all 14 base-kit skills), lighting pass
+  (§47/§49), and boss visual pass (§55) started — Sewer Tyrant done, 7 bosses remaining.
+- **Immediate next step, same sub-pass:** the remaining 7 bosses for §55, one at a time per the
+  roadmap's own sequencing — `mireHydra`, `forgeGuardian`, `sunWyrm`, `prismGolem`, `iceKnight`,
+  `tempestRoc`, `malachar` (final boss). Each needs its own `BOSS_IDENTITY` entry in
+  `renderer2d-v14.js` and `BOSS_SIGNATURE_COLOR` entry in `game.js` (the pattern is now
+  established and reusable), plus its own live playtest before being called done — don't batch
+  multiple bosses into one unverified pass.
+- **Not started:** environment/biome pass (§44–46), character/enemy readability pass (§54),
+  UI/typography/icon pass (§42 UI bullet, §58) — per the roadmap's own ordering (biome →
+  readability → UI, UI deliberately last).
+- Phases 4 (Performance) and 5 (Final QA) still can't start — both explicitly depend on all of
+  Phase 3 landing first, per the roadmap's own ordering rationale.
+
+**Hands-on `.exe`/real-OS-window pass (cheap, but genuinely needs a packaged/`npm start`
+Electron window — a connected browser tab, which is what got this session's Chrome-driven
+verification unblocked, still isn't the same thing):**
 - Alt-tab away during a live timed-strike window and confirm it auto-resolves as a miss
   instead of sticking (Phase 1 finding #1 — code review says it should be fine, never
   empirically reproduced).
 - Full resolution sweep — 1280×720, 1600×900, 1920×1080, 2560×1440, one ultrawide, one very
-  short window — re-checking both the Phase 1 battle-overlap fix and the Phase 2 Options
-  screen at each size. The browser-automation viewport in this environment was capped around
-  1254×568 the whole time, so only the "short window" end of that matrix has actually been
-  seen.
+  short window — re-checking the Phase 1 battle-overlap fix, the Phase 2 Options screen, and
+  now all of Phase 3's new VFX (weapon trails, projectiles, light pools, the Sewer Tyrant's new
+  silhouette) at each size. The browser-automation viewport has stayed capped around 1254×568
+  across every session so far, so only the "short window" end of that matrix has actually been
+  seen — this has been true since Phase 1 and is still unresolved.
 - Click through Options → Window Mode (Windowed/Borderless/Fullscreen) and each Resolution
-  preset. The renderer-side code and IPC contract are verified; the actual main-process
-  window transitions on a real OS window are not.
+  preset. The renderer-side code and IPC contract are verified; the actual main-process window
+  transitions on a real OS window are not.
 - A genuine long-session soak (leave the game running through a full campaign act, not just
-  ~10 minutes) to properly close out the memory-check item.
-
-**Phase 3 — Graphics & visual overhaul.** Not started. This is where the project stops being
-something that moves forward on its own between sessions: it needs a real go/no-go
-conversation first — how much of the 7-part sequence (combat feedback → spell effects →
-lighting → boss visuals → environment/biome → character readability → UI/typography) to
-attempt, and a short art-direction note (palette, silhouette language, one fully-realized
-example) agreed before any assets get mass-produced. Phases 4 (Performance) and 5 (Final QA)
-both depend on Phase 3 landing first, so nothing after Phase 2 can be picked up piecemeal the
-way Phases 1–2 could.
+  ~10 minutes) to properly close out the Phase 1 memory-check item — now more relevant than
+  when it was first flagged, since Phase 3 has since added new persistent-ish state
+  (`state.castFx`/`state.particles` arrays in the renderer) worth watching for unbounded growth
+  over a real long session, not just the ~10-minute sessions this project's live-verification
+  passes have used so far.
