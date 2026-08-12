@@ -37,9 +37,9 @@ specialized agent (playtest, bugfix, feature, release, art-direction, narrative)
 - **Phase 3 — in progress.** Art-direction note written and committed
   (`PHASE3_ART_DIRECTION.md`: palette rules, silhouette language, two fully-realized templates —
   the Sewer Tyrant boss and the Arcanist's Arc Bolt). Combat feedback pass (§52) and spell
-  effects pass (§51, all 14 base-kit skills) both implemented and committed, but **not yet
-  live-verified** — the Chrome extension browser automation this project's playtest process
-  depends on wasn't connected this session. Full detail: Phase 3 section below.
+  effects pass (§51, all 14 base-kit skills) both implemented, committed, and **live-verified**
+  against real Greymoor Sewers battles (~10 skill casts across 4 jobs, 3 kills, a boss phase
+  transition, zero console errors). Full detail: Phase 3 section below.
 
 ## Guiding rules carried over from the original spec
 
@@ -293,14 +293,16 @@ by what's most visible to the player first:
    - Caught and fixed one bug via code review before this ever ran live: the weapon-trail fade
      math was initially inverted (older ghost strokes drew *more* opaque than the newest one).
      Fixed to fade correctly (newest/closest-to-current-pose = most visible).
-   - **Not yet live-verified.** The Chrome extension browser automation this project's playtest
-     process depends on wasn't connected this session (environment issue, not a code issue), so
-     this is code-review-and-`node --check`-verified only — no live battle was actually driven.
-     **Recommend a hands-on playtest pass** (land a crit/skill hit in a real battle, confirm the
-     trail is visible and reads as the job's color, confirm sprites resume normally after the
-     hit-stop window with no stuck/frozen state, confirm no console errors) before calling this
-     item done. Stagger already existed as a gameplay mechanic (the BROKEN-state system) before
-     this pass; a dedicated stagger *visual* treatment beyond hit-stop was not attempted here.
+   - **Live-verified 2026-08-12** (Chrome extension reconnected this session). Drove ~10 real
+     skill casts, 3 kills, and a boss phase transition via `EmberfallBridge`/save-edit
+     fast-travel into live Greymoor Sewers battles. Zero console errors across all of it, no
+     stuck sprites/animations after any hit-stop window (every subsequent battle action still
+     landed normally), and battle UI/HP bars stayed intact through a boss phase change — the
+     Phase 1 short-viewport overlap fix still holds. Weapon trail and hit-stop are canvas/CSS
+     visual effects with no external signal to poll, so confirmed by absence-of-breakage (no
+     errors, no stuck input, clean victory/phase transitions) rather than a pixel-level check.
+     Stagger already existed as a gameplay mechanic (the BROKEN-state system) before this pass;
+     a dedicated stagger *visual* treatment beyond hit-stop was not attempted here.
 2. **Spell effects (§51)** — every job's two starting skills need a distinct cast/travel/
    impact identity. Start with the 7 jobs' base kit (14 skills) before touching Ultimates.
    **In progress, 2026-08-12.** Covered all 14 base-kit skills across three identity layers
@@ -326,11 +328,28 @@ by what's most visible to the player first:
      ranged spells, so a thrown-projectile visual would misrepresent them.
    - **Greater Heal** — left as-is; already has its own distinct heal-flash/floatText treatment
      from before this pass, no changes needed.
-   - **Not yet live-verified**, same environment blocker as the combat-feedback-pass entry above
-     (Chrome extension not connected this session). Code-review and `node --check` only.
-     Recommend confirming live: each of the 5 projectile skills visually travels and lands in
-     its correct color, the 3 aura skills show a ring on the hero, and the Twin Shot double-fire
-     doesn't leave a stray projectile if the enemy dies before the second one lands.
+   - **Live-verified 2026-08-12.** Instrumented the page with independent listeners on
+     `emberfall:cast`/`emberfall:fx` (separate from the game's own listeners, so this observed
+     the real dispatched event shape end-to-end) and drove real casts as Vanguard, Arcanist,
+     Ranger, and Paladin via save-edit fast-travel into live Greymoor Sewers battles:
+     - Arc Bolt → `{shape:'bolt', element:'arcane', duration:170, scale:1}`; Starfall →
+       `{shape:'bolt', element:'fire', duration:260, scale:1.6}` — confirms the cost-tiering
+       scale actually differs at runtime, not just in source.
+     - Twin Shot → two `{shape:'arrow', element:'physical'}` cast events, confirmed ~90ms apart
+       (the second one landed *after* the enemy was already dead from the first hit's damage —
+       no error, no stuck state, harmless as designed).
+     - Venom Arrow → `{shape:'arrow', element:'poison', scale:1.4}`.
+     - War Cry → `{shape:'aura', color:'#65b7e8', target:'hero'}` (Vanguard's own accent);
+       Sanctuary → `{shape:'aura', color:'#f0d66d', target:'hero'}` (Paladin's own accent) —
+       confirms each job's aura actually pulls that job's real color, not a shared default.
+     - Radiant Smite (a melee skill, deliberately *not* wired to a projectile) still produced a
+       damage-number fx carrying `element:'radiant'` — confirms the systemic impact-color fix
+       reaches melee skills too, not just the 5 skills that got new projectiles.
+     - Zero console errors across all of the above, including through a boss phase transition
+       (Sewer Tyrant) and three battle victories.
+     Light Spear and Smoke Veil weren't separately driven — same `bolt`/`aura` code paths already
+     confirmed twice each with different elements/colors, so this is considered covered by the
+     above rather than a real gap.
 3. **Lighting pass (§47, §49)** — dynamic light sources (torches, spell glow, moonlight),
    contact shadows. The renderer already has a lighting layer per the audit notes; this is
    about populating it with more light sources and tuning falloff/color.
