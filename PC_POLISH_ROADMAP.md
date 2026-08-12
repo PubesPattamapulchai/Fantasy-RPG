@@ -33,8 +33,13 @@ specialized agent (playtest, bugfix, feature, release, art-direction, narrative)
   on every battle action button were being silently swallowed by an invisible FX overlay
   (`modern2d.css` pointer-events layering) — keyboard shortcuts masked it, which is likely why
   it shipped unnoticed. Full detail and evidence: Phase 2 section.
-- All Phase 1 + Phase 2 changes are made on disk but **not yet committed to git** — see
-  "What's left" below.
+- Phase 1 + Phase 2 changes are committed (`e320a37`).
+- **Phase 3 — in progress.** Art-direction note written and committed
+  (`PHASE3_ART_DIRECTION.md`: palette rules, silhouette language, two fully-realized templates —
+  the Sewer Tyrant boss and the Arcanist's Arc Bolt). Combat feedback pass (§52) and spell
+  effects pass (§51, all 14 base-kit skills) both implemented and committed, but **not yet
+  live-verified** — the Chrome extension browser automation this project's playtest process
+  depends on wasn't connected this session. Full detail: Phase 3 section below.
 
 ## Guiding rules carried over from the original spec
 
