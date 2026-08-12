@@ -83,6 +83,11 @@
     stormDie:{name:'Storm-Carved Fate Die',price:0,minStage:0,desc:'+2% critical chance, +1 attack, and faster Momentum.',crit:.02,attack:1,momentum:2,rarity:'epic'}
   };
   const BOSS_RELICS={sewerTyrant:'duskAmulet',mireHydra:'marshCharm',forgeGuardian:'ironSignet',sunWyrm:'sunstone',prismGolem:'sageLens',iceKnight:'frostRose',tempestRoc:'skyFeather',malachar:'emberShard'};
+  // Boss visual pass (§55): each boss's signature accent color for phase-transition VFX, kept
+  // in sync with renderer2d-v14.js's BOSS_IDENTITY (same color, two different draw contexts -
+  // this one's the burst tint, that one's the silhouette). One entry per boss as they each get
+  // done - see PHASE3_ART_DIRECTION.md's Sewer Tyrant template for the first one.
+  const BOSS_SIGNATURE_COLOR={sewerTyrant:'#9fd94a'};
   const ROAD_CHOICE_EVENTS=[
     {title:'THE FALLEN WAGON',text:'A merchant wagon has slipped into a ditch while something howls beyond the hedges.',approaches:[
       {label:'LIFT THE FRAME',ability:'str',dc:12,success:'You wrench the wagon free before the axle snaps.',fail:'The wagon shifts and crushes your shoulder against the bank.',reward:{gold:38,renown:1},harm:.08},
@@ -710,7 +715,7 @@
     if(p.job==='spellblade'){raw*=Math.max(.38,.55-rBonus);const counter=Math.max(1,Math.floor(effectiveAttack()*.32+p.level)),dealt=applyPassiveDamage(counter,'','arcane');note+=` bends the force aside and returns ${dealt} arcane damage.`;}
     spawnFx('word','REACTION!');return{raw,evaded,note};
   }
-  function checkBossPhase(enemy){if(!enemy?.boss||enemy.hp<=0)return;const ratio=enemy.hp/enemy.maxHp;const next=ratio<=.33?3:ratio<=.66?2:1;if(next<=enemy.phase)return;const jumps=next-enemy.phase;enemy.phase=next;state.battlePhase=next;enemy.attack+=2*jumps;enemy.armor+=jumps;enemy.intent='ultimate';enemy.nextIntent='brace';state.battleMomentum=Math.min(100,state.battleMomentum+12);ui.battle.classList.remove('phase-1','phase-2','phase-3');ui.battle.classList.add(`phase-${next}`);spawnFx('word',`BOSS PHASE ${next}`);shakeBattle(11);flashBattle(true);chord([110,98,82,73]);ui.battleLog.textContent+=` ${enemy.name} enters PHASE ${next}: its attack pattern changes!`; }
+  function checkBossPhase(enemy){if(!enemy?.boss||enemy.hp<=0)return;const ratio=enemy.hp/enemy.maxHp;const next=ratio<=.33?3:ratio<=.66?2:1;if(next<=enemy.phase)return;const jumps=next-enemy.phase;enemy.phase=next;state.battlePhase=next;enemy.attack+=2*jumps;enemy.armor+=jumps;enemy.intent='ultimate';enemy.nextIntent='brace';state.battleMomentum=Math.min(100,state.battleMomentum+12);ui.battle.classList.remove('phase-1','phase-2','phase-3');ui.battle.classList.add(`phase-${next}`);spawnFx('word',`BOSS PHASE ${next}`);const sig=BOSS_SIGNATURE_COLOR[enemy.type];if(sig)window.Emberfall2D?.spawnFx?.('enemy','phase',sig);shakeBattle(11);flashBattle(true);chord([110,98,82,73]);ui.battleLog.textContent+=` ${enemy.name} enters PHASE ${next}: its attack pattern changes!`; }
   function initiativeHtml(){const order=state.initiativeOrder||[];return order.map(x=>`<span class="initiative-chip ${x.id===state.battleActiveActor?'active':''} ${x.id}"><b>${x.label}</b><small>${x.roll}</small></span>`).join('');}
 
   function showToast(message, duration = 1900) {

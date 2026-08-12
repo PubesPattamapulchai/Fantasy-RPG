@@ -151,42 +151,51 @@ Chosen deliberately: it's the campaign's **first boss** (`game.js`, `sewerTyrant
 Sewers, quest stage 7→8), so it's also the first real test of whether §55's "unique per boss"
 goal is being hit, and it's a concrete case of the silhouette gap above — not a hypothetical.
 
-**Current state (verified in `drawEnemy`):** `sprite: 'rat boss'`. The name-match at line 147
-puts it in the same color bucket as *every generic beast* (`wolf`/`beast`/`rat` all share
-`body:'#5e584f', accent:'#e9bd84'`), and the shape-match puts it in the same `isBeast` silhouette
-branch as the common `sewerRat` trash mobs fought in the *same dungeon*, moments earlier, on
-the same screen. Right now the only things that visually separate the Tyrant from a regular
-sewer rat are the 1.18× scale and the rim ring — exactly the generic gap §2 describes. This is
-placeholder-tier differentiation, not final (flagging per guardrail #3 above).
+**Current state — corrected 2026-08-12 after tracing the actual match logic (the original
+version of this section was wrong; leaving the correction in place rather than quietly editing
+it, since this doc is the reference other passes get checked against):** `name: 'Sewer Tyrant'`,
+`sprite: 'rat boss'`. Neither string contains the substring `rat` as a *whole token match*
+against `isBeast`'s checks — `'sewer tyrant'.includes('rat')` is `false` (the letters are split
+across "tyrant"'s `...ant`, not a contiguous `rat`), and `isBeast` never checks `sprite` for
+`rat` at all, only `sprite.includes('beast')`. So the Tyrant actually matched **none** of
+`isSlime`/`isBird`/`isBeast`/`isCaster`/`isArmored`, fell through to the generic humanoid-torso
+`else` branch shared by any unclassified enemy, and used the *default* color pair
+(`body:'#6c3a3d', accent:'#ff765f'`, a plain muted red-brown/coral) rather than the beast
+tan/grey this section originally claimed. The actual gap was worse than "looks like a reskinned
+rat": the game's first boss didn't read as a rat *at all* — it rendered as a generic
+unclassified-enemy blob, with only the 1.18× scale and rim ring marking it as a boss.
 
 **Direction for the template:**
 
-- **Palette:** drop the shared beast tan/grey. Give the Tyrant a **signature bile-green**
-  accent (`#9fd94a`) — distinct from the dungeon biome's own violet accent (`#a884ff`, so it
-  doesn't camouflage into ambient lighting) and distinct from every intent-telegraph color in
-  System B (so its ambient eye-glow/rim-light never gets confused with the ring that appears
-  over it right before it acts). Body darkens to a greasy near-black brown (`#241c17`,
-  down from `#5e584f`) — filthier and more "boss of a flooded sewer" than a plain rat's soft
+- **Palette:** force the Tyrant into the beast family's quadruped silhouette (it's thematically
+  a rat and should read as one, even though its actual name/sprite strings don't naturally
+  trip `isBeast`), then override *away* from that family's shared tan/grey with a **signature
+  bile-green** accent (`#9fd94a`) — distinct from the dungeon biome's own violet accent
+  (`#a884ff`, so it doesn't camouflage into ambient lighting) and distinct from every
+  intent-telegraph color in System B (so its ambient eye-glow/rim-light never gets confused
+  with the ring that appears over it right before it acts). Body darkens to a greasy near-black
+  brown (`#241c17`) — filthier and more "boss of a flooded sewer" than a plain rat's soft
   grey-brown, and it makes the green accent pop harder against it.
 - **Silhouette addition (boss-unique, not shared with `sewerRat`/`sludge`):** a ragged
   "regal" collar built from scavenged bone and bent metal around the neck/shoulder line —
   reads as crown-like at a glance (boss signal) while staying in-fiction (a sewer-rat warlord
-  wearing what it's scavenged, not a fantasy-generic crown). Drawn as an added arc of jagged
-  triangles behind the existing beast-body path, so it doesn't require touching the shared
-  `isBeast` drawing branch other enemies rely on — additive, not a rewrite (guardrail #4).
-  Silhouette also widens ~15% beyond the existing 1.18× boss scale specifically at the
-  shoulder line (not a uniform scale-up) so the collar reads even at the small on-screen size
-  bosses render at during their intro beat.
+  wearing what it's scavenged, not a fantasy-generic crown). Drawn as an added fan of jagged
+  spikes layered on top of the existing beast-body path, gated behind a per-boss identity flag
+  so every other `isBeast` enemy's draw is byte-for-byte unaffected — additive, not a rewrite
+  (guardrail #4). Silhouette also widens ~15% beyond the existing 1.18× boss scale specifically
+  at the shoulder line (not a uniform scale-up) so the collar reads even at the small on-screen
+  size bosses render at during their intro beat.
 - **VFX timing (feeds the combat-feedback pass, §52):** phase transitions (already confirmed
   working via live playtest per `PC_POLISH_ROADMAP.md` Phase 1) should trigger one `burst()`
   call in the signature bile-green at each threshold, distinct from the existing generic hit
   `burst()` calls — the phase change should visually announce itself in the boss's own color,
   not just via the HP-bar threshold and a generic hit-flash.
-- **Explicitly placeholder:** this document specs palette/silhouette/timing intent only. No
-  canvas code has been written for this yet — implementation belongs to a scoped
-  `emberfall-feature-builder` task against `drawEnemy`, done and playtested before it's called
-  final, per the roadmap's boss-visual-pass sequencing ("one boss at a time, playtested
-  immediately after").
+- **Implemented and live-verified, 2026-08-12.** `renderer2d-v14.js`'s `BOSS_IDENTITY` table
+  (`drawEnemy`) carries the palette/silhouette/widen/collar spec above; `game.js`'s
+  `BOSS_SIGNATURE_COLOR` table (`checkBossPhase`) carries the phase-transition burst color.
+  See `PC_POLISH_ROADMAP.md`'s Phase 3 §4 for the full verification record (fought the Sewer
+  Tyrant live, screenshot-confirmed the new silhouette/color/collar, confirmed the bile-green
+  phase-transition burst on a real phase change, zero console errors).
 
 ---
 

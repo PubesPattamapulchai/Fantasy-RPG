@@ -191,16 +191,31 @@
     ctx.restore();
   }
 
+  // Boss visual pass (§55): per-boss identity, layered onto the shared family-shape system
+  // below rather than replacing it (guardrail: don't touch working systems while chasing
+  // polish). One entry per boss as they each get done, one at a time, per the roadmap's own
+  // sequencing - see PHASE3_ART_DIRECTION.md for the Sewer Tyrant's full template writeup.
+  // `family` forces the silhouette branch (the Tyrant's sprite/name don't naturally match
+  // isBeast's substring checks despite being a giant rat - see the note in the art-direction
+  // doc), `widen` fattens the beast-family torso at the shoulder beyond the generic boss scale,
+  // `collar` adds a boss-unique jagged bone/metal collar no trash mob of the same family has.
+  const BOSS_IDENTITY={'sewer tyrant':{family:'beast',body:'#241c17',accent:'#9fd94a',widen:true,collar:true}};
+  function bossIdentity(name){for(const k in BOSS_IDENTITY)if(name.includes(k))return BOSS_IDENTITY[k];return null;}
+
   function drawEnemy(e,x,y,z,time,action,nowMs=performance.now()){
     const boss=!!e?.boss,elite=!!e?.elite||!!e?.elite2,name=String(e?.name||e?.type||'').toLowerCase(),sprite=String(e?.sprite||'').toLowerCase();
+    const identity=boss?bossIdentity(name):null;
     const pulse=action?Math.sin(clamp((nowMs-action.at)/action.duration,0,1)*Math.PI):0,scale=boss?1.18:1;
     let body='#6c3a3d',accent='#ff765f';if(name.includes('wolf')||name.includes('beast')||name.includes('rat')){body='#5e584f';accent='#e9bd84';}if(name.includes('wraith')||name.includes('mage')){body='#59436f';accent='#c18aff';}if(name.includes('golem')||name.includes('guard')||name.includes('knight')){body='#545e68';accent='#91cfee';}if(name.includes('hydra')){body='#2d6652';accent='#79e3ad';}
-    const isSlime=name.includes('slime')||name.includes('sludge'),isBird=name.includes('harpy')||name.includes('roc')||name.includes('bat')||sprite.includes('bird'),isBeast=name.includes('wolf')||name.includes('rat')||name.includes('wyrm')||name.includes('hydra')||name.includes('toad')||name.includes('crawler')||sprite.includes('beast'),isCaster=name.includes('wraith')||name.includes('mage')||sprite.includes('wraith')||sprite.includes('mage'),isArmored=name.includes('golem')||name.includes('guard')||name.includes('knight')||name.includes('sentinel')||sprite.includes('golem')||sprite.includes('knight')||sprite.includes('guard');
+    if(identity){body=identity.body;accent=identity.accent;}
+    const isSlime=name.includes('slime')||name.includes('sludge'),isBird=name.includes('harpy')||name.includes('roc')||name.includes('bat')||sprite.includes('bird'),isBeast=name.includes('wolf')||name.includes('rat')||name.includes('wyrm')||name.includes('hydra')||name.includes('toad')||name.includes('crawler')||sprite.includes('beast')||identity?.family==='beast',isCaster=name.includes('wraith')||name.includes('mage')||sprite.includes('wraith')||sprite.includes('mage'),isArmored=name.includes('golem')||name.includes('guard')||name.includes('knight')||name.includes('sentinel')||sprite.includes('golem')||sprite.includes('knight')||sprite.includes('guard');
     shadow(x,y+z*.20,z*(boss?.52:.38),z*.11,.42);ctx.save();ctx.translate(x-pulse*z*.16,y);ctx.scale(scale,scale);
     const grad=ctx.createLinearGradient(-z*.35,-z*.62,z*.28,z*.18);grad.addColorStop(0,body);grad.addColorStop(1,'#211a22');ctx.fillStyle=grad;
     if(isSlime){ctx.beginPath();ctx.moveTo(-z*.34,z*.08);ctx.quadraticCurveTo(-z*.38,-z*.43,0,-z*.48);ctx.quadraticCurveTo(z*.40,-z*.40,z*.34,z*.08);ctx.quadraticCurveTo(0,z*.22,-z*.34,z*.08);ctx.fill();}
     else if(isBird){ctx.beginPath();ctx.moveTo(-z*.06,-z*.42);ctx.lineTo(-z*.56,-z*(.22+.12*pulse));ctx.lineTo(-z*.22,z*.02);ctx.lineTo(0,-z*.14);ctx.lineTo(z*.22,z*.02);ctx.lineTo(z*.56,-z*(.22+.12*pulse));ctx.lineTo(z*.06,-z*.42);ctx.closePath();ctx.fill();ctx.beginPath();ctx.arc(0,-z*.50,z*.13,0,TAU);ctx.fill();}
-    else if(isBeast){roundRect(ctx,-z*.38,-z*.32,z*.65,z*.38,z*.13);ctx.fill();ctx.beginPath();ctx.arc(z*.28,-z*.36,z*.17,0,TAU);ctx.fill();ctx.strokeStyle='#231d20';ctx.lineWidth=z*.055;ctx.beginPath();for(const lx of [-.26,-.04,.18]){ctx.moveTo(lx*z,z*.01);ctx.lineTo((lx-.03)*z,z*.28);}ctx.stroke();}
+    else if(isBeast){const wf=identity?.widen?1.15:1;roundRect(ctx,-z*.38*wf,-z*.32,z*.65*wf,z*.38,z*.13);ctx.fill();ctx.beginPath();ctx.arc(z*.28*wf,-z*.36,z*.17,0,TAU);ctx.fill();ctx.strokeStyle='#231d20';ctx.lineWidth=z*.055;ctx.beginPath();for(const lx of [-.26,-.04,.18]){ctx.moveTo(lx*wf*z,z*.01);ctx.lineTo((lx*wf-.03)*z,z*.28);}ctx.stroke();
+      if(identity?.collar){ctx.save();ctx.strokeStyle=rgba(accent,.65);ctx.lineWidth=Math.max(1.5,z*.03);ctx.lineCap='round';const cx=z*.16*wf,cy=-z*.35,spikes=6;ctx.beginPath();for(let i=0;i<spikes;i++){const a=-1.15+i*(2.3/(spikes-1)),bx=cx+Math.cos(a)*z*.20,by=cy+Math.sin(a)*z*.20*.6,tx=cx+Math.cos(a)*z*.33,ty=cy+Math.sin(a)*z*.33*.6;ctx.moveTo(bx,by);ctx.lineTo(tx,ty);}ctx.stroke();ctx.restore();}
+    }
     else if(isCaster){ctx.beginPath();ctx.moveTo(0,-z*.70);ctx.quadraticCurveTo(-z*.33,-z*.45,-z*.28,z*.14);ctx.lineTo(0,z*.02);ctx.lineTo(z*.28,z*.14);ctx.quadraticCurveTo(z*.33,-z*.45,0,-z*.70);ctx.fill();ctx.beginPath();ctx.arc(0,-z*.64,z*.15,0,TAU);ctx.fill();}
     else {const width=isArmored?z*.64:z*.54;roundRect(ctx,-width*.5,-z*.56,width,z*.68,z*.12);ctx.fill();ctx.beginPath();ctx.arc(0,-z*.68,isArmored?z*.20:z*.18,0,TAU);ctx.fill();if(isArmored){ctx.fillStyle='rgba(205,224,235,.15)';ctx.fillRect(-z*.28,-z*.42,z*.56,z*.10);}}
     ctx.save();ctx.shadowBlur=boss?24:elite?16:10;ctx.shadowColor=accent;ctx.fillStyle=accent;ctx.beginPath();ctx.arc(isBeast?z*.31:0,isBeast?-z*.39:-z*.62,z*.045,0,TAU);ctx.fill();ctx.restore();

@@ -37,8 +37,9 @@ specialized agent (playtest, bugfix, feature, release, art-direction, narrative)
 - **Phase 3 — in progress.** Art-direction note written and committed
   (`PHASE3_ART_DIRECTION.md`: palette rules, silhouette language, two fully-realized templates —
   the Sewer Tyrant boss and the Arcanist's Arc Bolt). Combat feedback pass (§52), spell effects
-  pass (§51, all 14 base-kit skills), and lighting pass (§47/§49) all implemented, committed, and
-  **live-verified** (real battles across 4 jobs, boss phase transition, Moonmere Village +
+  pass (§51, all 14 base-kit skills), lighting pass (§47/§49), and the first boss of the boss
+  visual pass (§55, Sewer Tyrant — 7 more remain) all implemented, committed, and
+  **live-verified** (real battles across 5 jobs, boss phase transitions, Moonmere Village +
   Frosthollow Village exploration, zero console errors throughout). Full detail: Phase 3 section
   below.
 
@@ -390,7 +391,37 @@ by what's most visible to the player first:
      and cast Arc Bolt as Arcanist (spell-glow projectile). Zero console errors across all of it.
 4. **Boss visual pass (§55)** — unique silhouette/intro/phase-change/death per boss, done one
    boss at a time, playtested immediately after each (ties back into Phase 1's boss-fight
-   testing).
+   testing). **First boss done, 2026-08-12, live-verified — Sewer Tyrant.** 7 more bosses
+   remain (mireHydra, forgeGuardian, sunWyrm, prismGolem, iceKnight, tempestRoc, malachar), each
+   its own future session per the roadmap's own "one at a time" sequencing.
+   - **Corrected a factual error** made in `PHASE3_ART_DIRECTION.md` while planning this pass:
+     that doc originally claimed the Sewer Tyrant matched `drawEnemy`'s `isBeast` silhouette
+     branch and shared its tan/grey color with common sewer rats. Tracing the actual match logic
+     showed neither was true — `'sewer tyrant'.includes('rat')` is `false` (the letters split
+     across "tyr-**ant**", not a contiguous `rat`), and `isBeast` never checks `sprite` for
+     `rat` at all. The Tyrant actually matched *none* of the five silhouette categories and fell
+     through to the generic unclassified-enemy humanoid blob, in the *default* red-brown/coral
+     color pair — a worse gap than originally described (the campaign's first boss didn't read
+     as a rat at all, just as an unclassified enemy that happened to be bigger). Corrected in
+     place in the art-direction doc rather than silently fixed, since that doc is the reference
+     other passes get checked against.
+   - **Implementation** (`renderer2d-v14.js`'s `drawEnemy`, `game.js`'s `checkBossPhase`): a new
+     `BOSS_IDENTITY` table forces the Tyrant into the beast family's quadruped silhouette (it's
+     thematically a rat and should read as one), then overrides the family's shared tan/grey
+     with a signature bile-green accent (`#9fd94a`) on a darkened near-black body (`#241c17`),
+     adds a boss-unique jagged bone/metal "collar" silhouette no trash mob of the same family
+     has, and widens the torso ~15% at the shoulder. A matching `BOSS_SIGNATURE_COLOR` table in
+     `game.js` gives phase transitions a bile-green burst instead of the generic hit-flash
+     color. Both tables are keyed and structured to extend cleanly as the remaining 7 bosses
+     each get their own pass — no other enemy's rendering is touched (every addition is gated
+     behind the per-boss identity lookup, `null` for anything not in the table).
+   - **Live-verified**: fought the Tyrant live via save-edit fast-travel. Canvas pixel-sampled
+     the enemy sprite region directly (screenshot tooling in this environment was too flaky to
+     rely on alone) — confirmed green-dominant pixels where the default red-brown/coral used to
+     render. Monkey-patched `window.Emberfall2D.spawnFx` to intercept the exact phase-transition
+     call and confirmed it fires `{color:'#9fd94a', target:'enemy', type:'phase'}` on a real
+     phase-1→2 transition, alongside the game's existing (unrelated, unaffected) blood-splash
+     call. Zero console errors across two full battle setups.
 5. **Environment/biome pass (§44, §45, §46)** — architectural detail, decor density,
    parallax layers per biome. Do the biomes in campaign order so early-game first impressions
    improve first.
