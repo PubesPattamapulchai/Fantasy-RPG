@@ -127,10 +127,25 @@
   }
 
   function shadow(x,y,rx,ry,a=.32){ctx.save();ctx.translate(x,y);ctx.scale(1,ry/rx);const g=ctx.createRadialGradient(0,0,0,0,0,rx);g.addColorStop(0,`rgba(0,0,0,${a})`);g.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,rx,0,TAU);ctx.fill();ctx.restore();}
+  // Lighting pass (§47/§49): existing glow (shadowBlur on the object itself, e.g. the brazier
+  // flame shape below) only brightens the object - nothing around it reads as lit. A light pool
+  // is the missing piece: a soft screen-blended wash on the ground/nearby area so a torch,
+  // lamp, or spell actually illuminates its surroundings instead of just glowing in place.
+  function drawLightPool(x,y,radius,color,intensity=1){
+    ctx.save();ctx.globalCompositeOperation='screen';
+    const g=ctx.createRadialGradient(x,y,0,x,y,radius);
+    g.addColorStop(0,rgba(color,.26*intensity));g.addColorStop(.55,rgba(color,.11*intensity));g.addColorStop(1,'rgba(0,0,0,0)');
+    ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,radius,0,TAU);ctx.fill();ctx.restore();
+  }
   function drawTree(x,y,z,p,time){shadow(x,y+z*.18,z*.42,z*.1,.27);ctx.fillStyle='#3b2b23';roundRect(ctx,x-z*.07,y-z*.35,z*.14,z*.54,z*.04);ctx.fill();const sway=Math.sin(time*1.2+x*.01)*z*.018;for(let i=0;i<3;i++){ctx.fillStyle=i===0?'#182c24':i===1?'#254334':'#315640';ctx.beginPath();ctx.arc(x+sway*(i+1)+(i-1)*z*.08,y-z*(.48+i*.11),z*(.28-i*.02),0,TAU);ctx.fill();}}
   function drawRock(x,y,z,p,seed){shadow(x,y+z*.15,z*.32,z*.09,.22);const g=ctx.createLinearGradient(x-z*.25,y-z*.34,x+z*.28,y+z*.18);g.addColorStop(0,'rgba(210,205,195,.38)');g.addColorStop(1,'rgba(34,34,39,.65)');ctx.fillStyle=g;ctx.beginPath();for(let i=0;i<7;i++){const a=i/7*TAU,r=z*(.22+hash(i,seed)*.12),px=x+Math.cos(a)*r,py=y+Math.sin(a)*r*.68-z*.1;i?ctx.lineTo(px,py):ctx.moveTo(px,py);}ctx.closePath();ctx.fill();}
   function drawBuilding(x,y,z,p){shadow(x,y+z*.3,z*.48,z*.13,.3);const w=z*.72,h=z*.58;const g=ctx.createLinearGradient(x-w*.5,y-h,x+w*.5,y);g.addColorStop(0,'#555056');g.addColorStop(1,'#2b2b31');ctx.fillStyle=g;roundRect(ctx,x-w*.5,y-h*.62,w,h*.62,5);ctx.fill();ctx.fillStyle='#282029';ctx.beginPath();ctx.moveTo(x-w*.62,y-h*.58);ctx.lineTo(x,y-h);ctx.lineTo(x+w*.62,y-h*.58);ctx.closePath();ctx.fill();ctx.fillStyle=rgba(p.accent,.42);ctx.fillRect(x-w*.18,y-h*.37,w*.12,h*.16);}
-  function drawProp(type,x,y,z,p,time){const t=String(type||'').toLowerCase();if(t.includes('tree'))return drawTree(x,y,z,p,time);if(t.includes('rock')||t.includes('ore'))return drawRock(x,y,z,p,t.length);shadow(x,y+z*.18,z*.28,z*.08,.24);if(t.includes('brazier')||t.includes('flame')||t.includes('campfire')||t.includes('forge')){ctx.fillStyle='#4a3930';ctx.fillRect(x-z*.08,y-z*.22,z*.16,z*.30);ctx.save();ctx.shadowBlur=24;ctx.shadowColor=p.accent;ctx.fillStyle='#ffb35d';ctx.beginPath();ctx.moveTo(x,y-z*.55-Math.sin(time*7)*z*.04);ctx.quadraticCurveTo(x-z*.18,y-z*.26,x,y-z*.16);ctx.quadraticCurveTo(x+z*.18,y-z*.26,x,y-z*.55-Math.sin(time*7)*z*.04);ctx.fill();ctx.restore();}else if(t.includes('crystal')||t.includes('obelisk')){ctx.save();ctx.shadowBlur=18;ctx.shadowColor=p.accent;ctx.fillStyle=rgba(p.accent,.8);ctx.beginPath();ctx.moveTo(x,y-z*.62);ctx.lineTo(x+z*.17,y-z*.18);ctx.lineTo(x,y);ctx.lineTo(x-z*.17,y-z*.18);ctx.closePath();ctx.fill();ctx.restore();}else{ctx.fillStyle='#62574c';ctx.beginPath();ctx.arc(x,y-z*.16,z*.18,0,TAU);ctx.fill();}}
+  function drawProp(type,x,y,z,p,time){const t=String(type||'').toLowerCase();if(t.includes('tree'))return drawTree(x,y,z,p,time);if(t.includes('rock')||t.includes('ore'))return drawRock(x,y,z,p,t.length);shadow(x,y+z*.18,z*.28,z*.08,.24);
+    const reduced=document.body.classList.contains('pref-reduced-motion'),flicker=reduced?1:.85+Math.sin(time*9+x*.03)*.15;
+    if(t.includes('brazier')||t.includes('flame')||t.includes('campfire')||t.includes('forge')){drawLightPool(x,y-z*.30,z*1.15,'#ffb35d',flicker);ctx.fillStyle='#4a3930';ctx.fillRect(x-z*.08,y-z*.22,z*.16,z*.30);ctx.save();ctx.shadowBlur=24;ctx.shadowColor=p.accent;ctx.fillStyle='#ffb35d';ctx.beginPath();ctx.moveTo(x,y-z*.55-Math.sin(time*7)*z*.04);ctx.quadraticCurveTo(x-z*.18,y-z*.26,x,y-z*.16);ctx.quadraticCurveTo(x+z*.18,y-z*.26,x,y-z*.55-Math.sin(time*7)*z*.04);ctx.fill();ctx.restore();}
+    else if(t.includes('crystal')||t.includes('obelisk')){drawLightPool(x,y-z*.24,z*.95,p.accent,reduced?1:.9+Math.sin(time*2.4+x*.02)*.1);ctx.save();ctx.shadowBlur=18;ctx.shadowColor=p.accent;ctx.fillStyle=rgba(p.accent,.8);ctx.beginPath();ctx.moveTo(x,y-z*.62);ctx.lineTo(x+z*.17,y-z*.18);ctx.lineTo(x,y);ctx.lineTo(x-z*.17,y-z*.18);ctx.closePath();ctx.fill();ctx.restore();}
+    else if(t.includes('lamp')){drawLightPool(x,y-z*.52,z*1.05,'#ffcf82',flicker);ctx.fillStyle='#332a24';ctx.fillRect(x-z*.045,y-z*.44,z*.09,z*.44);ctx.save();ctx.shadowBlur=16;ctx.shadowColor='#ffcf82';ctx.fillStyle='#ffdca0';ctx.beginPath();ctx.arc(x,y-z*.52,z*.11,0,TAU);ctx.fill();ctx.restore();ctx.strokeStyle='#241d18';ctx.lineWidth=Math.max(1,z*.02);ctx.beginPath();ctx.arc(x,y-z*.52,z*.11,0,TAU);ctx.stroke();}
+    else{ctx.fillStyle='#62574c';ctx.beginPath();ctx.arc(x,y-z*.16,z*.18,0,TAU);ctx.fill();}}
 
   function drawChest2d(x,y,z,p){shadow(x,y+z*.12,z*.28,z*.07,.30);const g=ctx.createLinearGradient(x-z*.25,y-z*.32,x+z*.25,y);g.addColorStop(0,'#a56f32');g.addColorStop(1,'#4f2f1e');ctx.fillStyle=g;roundRect(ctx,x-z*.28,y-z*.28,z*.56,z*.30,z*.05);ctx.fill();ctx.strokeStyle='#d6a657';ctx.lineWidth=Math.max(1.5,z*.025);ctx.stroke();ctx.fillStyle='#f2ce72';ctx.fillRect(x-z*.035,y-z*.18,z*.07,z*.12);}
   function drawNode2d(node,x,y,z,p,time){const t=String(node?.type||'').toLowerCase();shadow(x,y+z*.12,z*.22,z*.06,.22);ctx.save();const pulse=.72+Math.sin(time*4+x*.01)*.16;ctx.shadowBlur=18;ctx.shadowColor=t.includes('ore')||t.includes('crystal')?'#76dfff':t.includes('lore')?'#c8a6ff':p.accent;
@@ -139,7 +154,7 @@
     else if(t==='lore'){ctx.fillStyle='#8d78a8';roundRect(ctx,x-z*.20,y-z*.40,z*.40,z*.42,z*.04);ctx.fill();ctx.strokeStyle='#e1c5ff';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(x,y-z*.20,z*.08,0,TAU);ctx.stroke();}
     else {ctx.strokeStyle=p.accent;ctx.lineWidth=2;ctx.globalAlpha=pulse;ctx.beginPath();ctx.arc(x,y-z*.18,z*.19,0,TAU);ctx.stroke();ctx.beginPath();ctx.moveTo(x,y-z*.42);ctx.lineTo(x+z*.18,y-z*.08);ctx.lineTo(x-z*.18,y-z*.08);ctx.closePath();ctx.stroke();}
     ctx.restore();}
-  function drawShrine2d(x,y,z,p,time){shadow(x,y+z*.14,z*.30,z*.08,.28);ctx.fillStyle='#59616c';ctx.fillRect(x-z*.10,y-z*.34,z*.20,z*.38);ctx.fillStyle='#8793a2';ctx.fillRect(x-z*.20,y,z*.40,z*.08);ctx.save();ctx.globalCompositeOperation='screen';ctx.shadowBlur=26;ctx.shadowColor='#70ddff';ctx.fillStyle=`rgba(112,221,255,${.55+Math.sin(time*3)*.12})`;ctx.beginPath();ctx.moveTo(x,y-z*.66);ctx.lineTo(x+z*.09,y-z*.34);ctx.lineTo(x,y-z*.20);ctx.lineTo(x-z*.09,y-z*.34);ctx.closePath();ctx.fill();ctx.restore();}
+  function drawShrine2d(x,y,z,p,time){shadow(x,y+z*.14,z*.30,z*.08,.28);drawLightPool(x,y-z*.30,z*1.1,'#70ddff',document.body.classList.contains('pref-reduced-motion')?1:.85+Math.sin(time*3)*.15);ctx.fillStyle='#59616c';ctx.fillRect(x-z*.10,y-z*.34,z*.20,z*.38);ctx.fillStyle='#8793a2';ctx.fillRect(x-z*.20,y,z*.40,z*.08);ctx.save();ctx.globalCompositeOperation='screen';ctx.shadowBlur=26;ctx.shadowColor='#70ddff';ctx.fillStyle=`rgba(112,221,255,${.55+Math.sin(time*3)*.12})`;ctx.beginPath();ctx.moveTo(x,y-z*.66);ctx.lineTo(x+z*.09,y-z*.34);ctx.lineTo(x,y-z*.20);ctx.lineTo(x-z*.09,y-z*.34);ctx.closePath();ctx.fill();ctx.restore();}
   function drawExit2d(exit,x,y,z,p,time){ctx.save();ctx.globalCompositeOperation='screen';const col=exit?.unlocked?'#75d9ff':'#ff626e',pulse=1+Math.sin(time*4+x*.01)*.07;ctx.strokeStyle=rgba(col,exit?.unlocked?.52:.32);ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(x,y,z*.34*pulse,z*.13*pulse,0,0,TAU);ctx.stroke();ctx.fillStyle=rgba(col,exit?.unlocked?.08:.045);ctx.beginPath();ctx.ellipse(x,y,z*.29*pulse,z*.10*pulse,0,0,TAU);ctx.fill();ctx.restore();}
 
   // Fans out a few fading, progressively-earlier weapon strokes behind the current swing angle
@@ -206,7 +221,14 @@
     const hx=(state.heroX+.5)*m.tile,hy=(state.heroY+.84)*m.tile;add(hy,()=>drawHumanoid(hx-state.camX,hy-state.camY,m.tile*.80,s.heroColors,time,state.heroAction,true));return a.sort((x,y)=>x.wy-y.wy);
   }
 
-  function drawAtmosphere(s,p,time){ctx.save();const bi=s.locationData?.biome,count=document.body.classList.contains('pref-reduced-motion')?8:30;for(let i=0;i<count;i++){const x=(hash(i,2)*state.w+time*(4+i%6))%(state.w+30)-15,y=(hash(i,5)*state.h+time*(2+i%3))%(state.h+30)-15;let col=p.fog;if(['citadel','core','mine'].includes(bi))col='#ff8c58';ctx.fillStyle=rgba(col,.05+(i%4)*.018);ctx.beginPath();ctx.arc(x,y,.8+(i%3)*.6,0,TAU);ctx.fill();}const v=ctx.createRadialGradient(state.w*.5,state.h*.46,state.w*.2,state.w*.5,state.h*.48,state.w*.72);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(0,0,0,.30)');ctx.fillStyle=v;ctx.fillRect(0,0,state.w,state.h);ctx.restore();}
+  // "Moonlight" (§47) for this renderer: there's no day/night cycle to hang a real celestial
+  // body on, so the honest version is a per-biome ambient tint on the same dust-mote system
+  // that already tints ember biomes warm below - the night-coded outdoor/high biomes get a
+  // cool wash instead, plus a soft downward glow standing in for moon/starlight from above.
+  const MOONLIT_BIOMES=['starCity','sky','snow','glass','iceCave'];
+  function drawAtmosphere(s,p,time){ctx.save();const bi=s.locationData?.biome,reduced=document.body.classList.contains('pref-reduced-motion'),count=reduced?8:30,moonlit=MOONLIT_BIOMES.includes(bi);for(let i=0;i<count;i++){const x=(hash(i,2)*state.w+time*(4+i%6))%(state.w+30)-15,y=(hash(i,5)*state.h+time*(2+i%3))%(state.h+30)-15;let col=p.fog;if(['citadel','core','mine'].includes(bi))col='#ff8c58';else if(moonlit)col='#bfe0ff';ctx.fillStyle=rgba(col,.05+(i%4)*.018);ctx.beginPath();ctx.arc(x,y,.8+(i%3)*.6,0,TAU);ctx.fill();}
+    if(moonlit){ctx.save();ctx.globalCompositeOperation='screen';const m=ctx.createLinearGradient(0,0,0,state.h*.62);m.addColorStop(0,'rgba(191,224,255,.11)');m.addColorStop(1,'rgba(191,224,255,0)');ctx.fillStyle=m;ctx.fillRect(0,0,state.w,state.h*.62);ctx.restore();}
+    const v=ctx.createRadialGradient(state.w*.5,state.h*.46,state.w*.2,state.w*.5,state.h*.48,state.w*.72);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(0,0,0,.30)');ctx.fillStyle=v;ctx.fillRect(0,0,state.w,state.h);ctx.restore();}
 
   function drawWorld(s,dt,time){const p=palette(s),m=metrics(s);sync(s,dt,m);drawSky(s,p,time);drawTerrain(s,p,m);worldDrawables(s,p,m,time).forEach(o=>o.fn());drawAtmosphere(s,p,time);}
 
@@ -240,6 +262,9 @@
       }
       if(t>=1){burst(fx.toSide,fx.color,fx.scale>1?28:15);return false;}
       const x=lerp(fx.fromX,fx.toX,t),y=lerp(fx.fromY,fx.toY,t)-Math.sin(t*Math.PI)*10*fx.scale,angle=Math.atan2(fx.toY-fx.fromY,fx.toX-fx.fromX);
+      // Spell glow: a bolt is a moving light source, so it gets a light pool riding along with
+      // it (arrows don't - they're physical/poison, not something that should be casting light).
+      if(fx.shape!=='arrow')drawLightPool(x,y,26*fx.scale,fx.color,1);
       ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.globalCompositeOperation='screen';
       if(fx.shape==='arrow'){
         ctx.strokeStyle=fx.color;ctx.lineWidth=2.4*fx.scale;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-12*fx.scale,0);ctx.lineTo(9*fx.scale,0);ctx.stroke();

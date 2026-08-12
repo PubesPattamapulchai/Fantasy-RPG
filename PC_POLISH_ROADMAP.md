@@ -36,10 +36,11 @@ specialized agent (playtest, bugfix, feature, release, art-direction, narrative)
 - Phase 1 + Phase 2 changes are committed (`e320a37`).
 - **Phase 3 — in progress.** Art-direction note written and committed
   (`PHASE3_ART_DIRECTION.md`: palette rules, silhouette language, two fully-realized templates —
-  the Sewer Tyrant boss and the Arcanist's Arc Bolt). Combat feedback pass (§52) and spell
-  effects pass (§51, all 14 base-kit skills) both implemented, committed, and **live-verified**
-  against real Greymoor Sewers battles (~10 skill casts across 4 jobs, 3 kills, a boss phase
-  transition, zero console errors). Full detail: Phase 3 section below.
+  the Sewer Tyrant boss and the Arcanist's Arc Bolt). Combat feedback pass (§52), spell effects
+  pass (§51, all 14 base-kit skills), and lighting pass (§47/§49) all implemented, committed, and
+  **live-verified** (real battles across 4 jobs, boss phase transition, Moonmere Village +
+  Frosthollow Village exploration, zero console errors throughout). Full detail: Phase 3 section
+  below.
 
 ## Guiding rules carried over from the original spec
 
@@ -353,6 +354,40 @@ by what's most visible to the player first:
 3. **Lighting pass (§47, §49)** — dynamic light sources (torches, spell glow, moonlight),
    contact shadows. The renderer already has a lighting layer per the audit notes; this is
    about populating it with more light sources and tuning falloff/color.
+   **Done, 2026-08-12, live-verified.** Found the existing "lighting layer" was really just
+   self-glow (`shadowBlur` on the object itself, e.g. the brazier flame shape) — nothing around
+   a light source actually read as lit. Added the missing piece:
+   - **New `drawLightPool()`** in `renderer2d-v14.js` — a soft screen-blended radial wash on the
+     ground/nearby area, separate from and drawn under each object's existing self-glow.
+   - **Torches** — wired to the existing brazier/campfire/forge branch (warm flicker) and the
+     crystal/obelisk branch (steady biome-accent glow) in `drawProp`.
+   - **Fixed a real gap**: decor type `'lamp'` (present in Moonmere Village and Greymoor City)
+     had *no* dedicated branch at all — it fell through to a plain flat grey circle with zero
+     glow, despite being a lamp. Added a proper lamp-post draw (post + lantern head) with its
+     own warm light pool.
+   - **Shrine** (`drawShrine2d`) — same treatment, blue glow now lights its surroundings, not
+     just the crystal shape itself.
+   - **Spell glow** — `drawCastFx`'s `bolt`-shape projectiles (magic skills, not arrows) now
+     carry a light pool that travels with them, so a cast bolt actually lights the ground as it
+     crosses the screen instead of only glowing in place.
+   - **Moonlight** — honestly scoped: this renderer has no day/night cycle to hang a real
+     celestial light on, so this is a per-biome cool ambient tint (extending `drawAtmosphere`'s
+     existing warm ember-biome tint with a matching cool one) for outdoor/high biomes coded as
+     night (`starCity`, `sky`, `snow`, `glass`, `iceCave`), plus a soft downward wash standing in
+     for moon/starlight. Documented as an atmosphere-tint approximation, not a literal light
+     source, so it doesn't overclaim.
+   - **Contact shadows** — already existed pre-pass (the `shadow()` function, a ground-anchored
+     AO ellipse under every character/prop); confirmed unaffected by the new light pools (no
+     interaction between the two, by design — light pools draw with `screen` blending, shadows
+     don't). No new work needed here; not overclaiming a "shadows react to light color" feature
+     that wasn't built.
+   - All new glow gated the same way existing motion-sensitive effects are: flicker disabled
+     (steady light instead) under `pref-reduced-motion`, light pools themselves stay on since
+     they're static/ambient, not motion.
+   - **Live-verified**: reached Moonmere Village (lamp + shrine both visibly lit their
+     surroundings, not just themselves — screenshot-confirmed), Frosthollow Village (`snow`
+     biome — braziers' warm glow read correctly against the cool palette, no visual corruption),
+     and cast Arc Bolt as Arcanist (spell-glow projectile). Zero console errors across all of it.
 4. **Boss visual pass (§55)** — unique silhouette/intro/phase-change/death per boss, done one
    boss at a time, playtested immediately after each (ties back into Phase 1's boss-fight
    testing).
