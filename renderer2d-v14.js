@@ -18,7 +18,12 @@
   const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
   const lerp=(a,b,t)=>a+(b-a)*t;
   const damp=(a,b,s,dt)=>lerp(a,b,1-Math.exp(-s*dt));
-  const state={w:640,h:480,dpr:1,heroX:0,heroY:0,camX:0,camY:0,shake:0,lastLocation:'',lastSnapshot:null,heroAction:null,enemyAction:null,particles:[],error:false,hitStopUntil:0};
+  const state={w:640,h:480,dpr:1,heroX:0,heroY:0,camX:0,camY:0,shake:0,lastLocation:'',lastSnapshot:null,heroAction:null,enemyAction:null,particles:[],castFx:[],error:false,hitStopUntil:0};
+  // Spell-effects pass (§51): one damage-type -> color map, single-sourced here instead of the
+  // old approach of sniffing keywords out of floating-text strings (which mostly missed, since
+  // `spawnFx('number', '-42', ...)` never actually contained a word like "fire" to match against
+  // - see PHASE3_ART_DIRECTION.md). game.js passes the real `damageType` explicitly now.
+  const ELEMENT_COLORS={physical:'#f0bd81',fire:'#ff6c3f',poison:'#75d36c',frost:'#78dcff',arcane:'#ab7cff',radiant:'#ffe083'};
   // Hit-stop: a brief freeze of *pose* motion (weapon swing/lunge) on high-impact hits, driven
   // by gameNow() below instead of drawHumanoid/drawEnemy calling performance.now() directly.
   // Only the strike-pose timeline pauses - ambient world motion (drawAtmosphere's `time`) and
@@ -205,17 +210,66 @@
 
   function drawWorld(s,dt,time){const p=palette(s),m=metrics(s);sync(s,dt,m);drawSky(s,p,time);drawTerrain(s,p,m);worldDrawables(s,p,m,time).forEach(o=>o.fn());drawAtmosphere(s,p,time);}
 
-  function drawBattle(s,dt,time,nowMs=performance.now()){const p=palette(s),w=state.w,h=state.h;const g=ctx.createLinearGradient(0,0,0,h);g.addColorStop(0,p.sky);g.addColorStop(.55,p.far);g.addColorStop(1,'#08090d');ctx.fillStyle=g;ctx.fillRect(0,0,w,h);ctx.fillStyle='rgba(5,6,9,.45)';for(let i=0;i<8;i++){const x=i*w/7;ctx.beginPath();ctx.moveTo(x-110,h*.68);ctx.lineTo(x,h*(.22+hash(i,5)*.2));ctx.lineTo(x+120,h*.68);ctx.closePath();ctx.fill();}const floor=ctx.createRadialGradient(w*.5,h*.73,10,w*.5,h*.73,w*.5);floor.addColorStop(0,rgba(p.ground,.95));floor.addColorStop(.65,'rgba(22,23,27,.88)');floor.addColorStop(1,'#08090c');ctx.fillStyle=floor;ctx.beginPath();ctx.ellipse(w*.5,h*.74,w*.48,h*.25,0,0,TAU);ctx.fill();const intent=s.battleEnemy?.intent||'attack';let ic='#e9a56a';if(intent==='ultimate')ic='#ff4057';else if(intent==='hex')ic='#b877ff';else if(intent==='mend')ic='#72dc99';else if(intent==='brace')ic='#7dc8ff';ctx.save();ctx.globalCompositeOperation='screen';ctx.strokeStyle=rgba(ic,.68);ctx.lineWidth=intent==='ultimate'?5:3;const q=1+Math.sin(time*(intent==='ultimate'?9:5))*.07;ctx.beginPath();ctx.ellipse(w*.72,h*.70,92*q,29*q,0,0,TAU);ctx.stroke();ctx.restore();drawHumanoid(w*.27,h*.67,138,s.heroColors,time,state.heroAction,true,nowMs);if(s.companion)drawHumanoid(w*.15,h*.70,94,['#303743','#cfa17b','#4d6680','#8bd9ec'],time,null,false);drawEnemy(s.battleEnemy,w*.73,h*.66,s.battleEnemy?.boss?164:136,time,state.enemyAction,nowMs);if(s.battleEnemy?.boss){const v=ctx.createRadialGradient(w*.72,h*.46,20,w*.72,h*.46,w*.43);v.addColorStop(0,rgba('#ff5360',.10+.03*Math.sin(time*4)));v.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=v;ctx.fillRect(0,0,w,h);}drawParticles(dt);drawAtmosphere(s,p,time);}
+  function drawBattle(s,dt,time,nowMs=performance.now()){const p=palette(s),w=state.w,h=state.h;const g=ctx.createLinearGradient(0,0,0,h);g.addColorStop(0,p.sky);g.addColorStop(.55,p.far);g.addColorStop(1,'#08090d');ctx.fillStyle=g;ctx.fillRect(0,0,w,h);ctx.fillStyle='rgba(5,6,9,.45)';for(let i=0;i<8;i++){const x=i*w/7;ctx.beginPath();ctx.moveTo(x-110,h*.68);ctx.lineTo(x,h*(.22+hash(i,5)*.2));ctx.lineTo(x+120,h*.68);ctx.closePath();ctx.fill();}const floor=ctx.createRadialGradient(w*.5,h*.73,10,w*.5,h*.73,w*.5);floor.addColorStop(0,rgba(p.ground,.95));floor.addColorStop(.65,'rgba(22,23,27,.88)');floor.addColorStop(1,'#08090c');ctx.fillStyle=floor;ctx.beginPath();ctx.ellipse(w*.5,h*.74,w*.48,h*.25,0,0,TAU);ctx.fill();const intent=s.battleEnemy?.intent||'attack';let ic='#e9a56a';if(intent==='ultimate')ic='#ff4057';else if(intent==='hex')ic='#b877ff';else if(intent==='mend')ic='#72dc99';else if(intent==='brace')ic='#7dc8ff';ctx.save();ctx.globalCompositeOperation='screen';ctx.strokeStyle=rgba(ic,.68);ctx.lineWidth=intent==='ultimate'?5:3;const q=1+Math.sin(time*(intent==='ultimate'?9:5))*.07;ctx.beginPath();ctx.ellipse(w*.72,h*.70,92*q,29*q,0,0,TAU);ctx.stroke();ctx.restore();drawHumanoid(w*.27,h*.67,138,s.heroColors,time,state.heroAction,true,nowMs);if(s.companion)drawHumanoid(w*.15,h*.70,94,['#303743','#cfa17b','#4d6680','#8bd9ec'],time,null,false);drawEnemy(s.battleEnemy,w*.73,h*.66,s.battleEnemy?.boss?164:136,time,state.enemyAction,nowMs);if(s.battleEnemy?.boss){const v=ctx.createRadialGradient(w*.72,h*.46,20,w*.72,h*.46,w*.43);v.addColorStop(0,rgba('#ff5360',.10+.03*Math.sin(time*4)));v.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=v;ctx.fillRect(0,0,w,h);}drawParticles(dt);drawCastFx(nowMs);drawAtmosphere(s,p,time);}
 
   function burst(target,color,count=24){const x=state.w*(target==='hero'?.28:.72),y=state.h*.50;count=Math.round(count*((window.EmberfallPrefs?.get('effectsIntensity')??100)/100));count=Math.max(0,Math.min(count,MAX_PARTICLES-state.particles.length));for(let i=0;i<count;i++){const a=Math.random()*TAU,v=80+Math.random()*180;state.particles.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-30,life:.25+Math.random()*.45,max:.7,size:1+Math.random()*4,color});}}
   function drawParticles(dt){state.particles=state.particles.filter(p=>{p.life-=dt;if(p.life<=0)return false;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=160*dt;ctx.save();ctx.globalCompositeOperation='screen';ctx.globalAlpha=clamp(p.life/p.max,0,1);ctx.fillStyle=p.color;ctx.shadowBlur=10;ctx.shadowColor=p.color;ctx.beginPath();ctx.arc(p.x,p.y,p.size,0,TAU);ctx.fill();ctx.restore();return true;});}
+
+  // Ranged spell "travel" identity (§51): a cast point on the caster's side crosses to a cast
+  // point on the target's side over `duration`, then resolves into the existing burst() at
+  // arrival - reuses burst()'s own anchor points so the projectile visually lines up with the
+  // impact particles it hands off to. `shape` is 'bolt' (glowing comet, magic skills) or
+  // 'arrow' (physical/poison, Ranger's kit); `scale` is the VFX-weight-scales-with-cost dial
+  // from PHASE3_ART_DIRECTION.md (~1 for base skills, ~1.5-1.6 for signature/expensive ones).
+  const castPoint=target=>({x:state.w*(target==='hero'?.28:.72),y:state.h*.50});
+  function spawnProjectile(target,color,shape,duration,scale){
+    const from=castPoint(target==='enemy'?'hero':'enemy'),to=castPoint(target);
+    state.castFx.push({kind:'bolt',shape:shape||'bolt',fromX:from.x,fromY:from.y,toX:to.x,toY:to.y,toSide:target,color,t0:performance.now(),duration:duration||180,scale:scale||1});
+  }
+  // Self-cast buff identity (War Cry/Sanctuary/Smoke Veil): an expanding, fading ring on the
+  // caster instead of a projectile - buffs read as "something changed on me," not "something
+  // was thrown," per §51's ask for cast identity, not just impact identity.
+  function spawnAura(target,color,duration){const p=castPoint(target);state.castFx.push({kind:'aura',x:p.x,y:p.y,color,t0:performance.now(),duration:duration||500});}
+  function drawCastFx(nowMs){
+    state.castFx=state.castFx.filter(fx=>{
+      const t=clamp((nowMs-fx.t0)/fx.duration,0,1);
+      if(fx.kind==='aura'){
+        ctx.save();ctx.globalCompositeOperation='screen';ctx.strokeStyle=rgba(fx.color,.5*(1-t));ctx.lineWidth=3;
+        ctx.beginPath();ctx.ellipse(fx.x,fx.y,20+t*44,9+t*18,0,0,TAU);ctx.stroke();ctx.restore();
+        return t<1;
+      }
+      if(t>=1){burst(fx.toSide,fx.color,fx.scale>1?28:15);return false;}
+      const x=lerp(fx.fromX,fx.toX,t),y=lerp(fx.fromY,fx.toY,t)-Math.sin(t*Math.PI)*10*fx.scale,angle=Math.atan2(fx.toY-fx.fromY,fx.toX-fx.fromX);
+      ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.globalCompositeOperation='screen';
+      if(fx.shape==='arrow'){
+        ctx.strokeStyle=fx.color;ctx.lineWidth=2.4*fx.scale;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-12*fx.scale,0);ctx.lineTo(9*fx.scale,0);ctx.stroke();
+        ctx.beginPath();ctx.moveTo(10*fx.scale,0);ctx.lineTo(4*fx.scale,-3*fx.scale);ctx.lineTo(4*fx.scale,3*fx.scale);ctx.closePath();ctx.fillStyle=fx.color;ctx.fill();
+      }else{
+        ctx.fillStyle=rgba(fx.color,.9);ctx.shadowBlur=13*fx.scale;ctx.shadowColor=fx.color;ctx.beginPath();ctx.ellipse(0,0,6.5*fx.scale,3*fx.scale,0,0,TAU);ctx.fill();
+        ctx.strokeStyle=rgba(fx.color,.32);ctx.lineWidth=3*fx.scale;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(-15*fx.scale,0);ctx.stroke();
+      }
+      ctx.restore();
+      return true;
+    });
+  }
+  window.addEventListener('emberfall:cast',e=>{
+    if(document.body.classList.contains('pref-reduced-motion'))return;
+    const d=e.detail||{};
+    if(d.shape==='aura')spawnAura(d.target||'hero',d.color||'#f0bd81',d.duration);
+    else spawnProjectile(d.target||'enemy',ELEMENT_COLORS[d.element]||d.color||'#f0bd81',d.shape,d.duration,d.scale);
+  });
   function actionDuration(type){return type==='execute'||type==='burst'?650:type==='dodge'?460:380;}
   // Shake itself is not set here - game.js's shakeBattle() is the single trigger for both
   // the DOM battle-scene shake and this canvas shake (via Emberfall2D.shake below), so a hit
   // shakes the screen once with one tuned magnitude instead of two independent guesses.
   window.addEventListener('emberfall:action',e=>{const type=e.detail?.action||'attack';state.heroAction={type,at:performance.now(),duration:actionDuration(type)};burst('enemy',type==='parry'?'#82d9ff':type==='burst'?'#ff8a51':'#f1bd7f',type==='burst'?40:20);});
   window.addEventListener('emberfall:enemyaction',e=>{const type=e.detail?.intent||'attack';state.enemyAction={type,at:performance.now(),duration:type==='ultimate'?720:430};burst('hero',type==='hex'?'#b678ff':type==='ultimate'?'#ff4b56':'#efb47c',type==='ultimate'?38:18);});
-  window.addEventListener('emberfall:fx',e=>{const t=String(e.detail?.text||e.detail?.kind||'').toLowerCase();const target=t.includes('heal')?'hero':'enemy',color=t.includes('fire')?'#ff6c3f':t.includes('poison')?'#75d36c':t.includes('frost')?'#78dcff':t.includes('arcane')?'#ab7cff':t.includes('radiant')?'#ffe083':'#f0bd81';burst(target,color,t.includes('critical')||t.includes('execution')?36:18);});
+  window.addEventListener('emberfall:fx',e=>{const det=e.detail||{},t=String(det.text||det.kind||'').toLowerCase();const target=t.includes('heal')?'hero':'enemy';
+    // Prefer the real damage type (det.element, set by applyEnemyDamage) over sniffing it out
+    // of the fx text - a plain "-42" damage-number string never contained "fire"/"poison"/etc.
+    // to match against, so this was silently defaulting to physical-orange for nearly every hit.
+    const color=ELEMENT_COLORS[det.element]||(t.includes('fire')?'#ff6c3f':t.includes('poison')?'#75d36c':t.includes('frost')?'#78dcff':t.includes('arcane')?'#ab7cff':t.includes('radiant')?'#ffe083':'#f0bd81');
+    burst(target,color,t.includes('critical')||t.includes('execution')?36:18);});
 
   let last=performance.now();
   const fpsLimiter=window.EmberfallPrefs?.makeFrameLimiter?.()||(()=>true); // optional frame-rate cap (Options > Display & Performance)

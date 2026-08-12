@@ -1618,8 +1618,15 @@
     clearTimeout(hitStop._t);
     hitStop._t=setTimeout(()=>sprites.forEach(el=>el.getAnimations({subtree:true}).forEach(a=>{try{a.play();}catch(_){}})),ms);
   }
-  function spawnFx(kind,text='',target='enemy'){
-    window.dispatchEvent(new CustomEvent('emberfall:fx',{detail:{kind,text,target}}));
+  // Spell-effects pass (§51): distinct cast/travel identity per skill, on top of the existing
+  // impact identity (weapon trail = who's casting, per-hit burst color = what element landed).
+  // castFx = a projectile that crosses from caster to target (renderer2d-v14.js resolves
+  // `element` to a color itself - single-sourced there, not duplicated here). castAura = an
+  // expanding ring on the caster, for self-buff skills that don't throw anything at the enemy.
+  function castFx(shape,element,duration,scale){window.dispatchEvent(new CustomEvent('emberfall:cast',{detail:{shape,element,duration,scale,target:'enemy'}}));}
+  function castAura(duration){window.dispatchEvent(new CustomEvent('emberfall:cast',{detail:{shape:'aura',color:currentJob().colors[3],duration,target:'hero'}}));}
+  function spawnFx(kind,text='',target='enemy',element=''){
+    window.dispatchEvent(new CustomEvent('emberfall:fx',{detail:{kind,text,target,element}}));
     const fx=document.createElement('span');
     if(kind==='slash')fx.className='fx-slash';else if(kind==='burst')fx.className='fx-burst';else if(kind==='word'){fx.className='fx-word';fx.textContent=text;}else{fx.className=`fx-number${kind==='heal'?' heal':''}${target==='hero'&&kind!=='heal'?' hero-damage':''}`;fx.textContent=text;fx.style.left=target==='hero'?'22%':'72%';fx.style.top=target==='hero'?'37%':'29%';}
     ui.battleFx.appendChild(fx);setTimeout(()=>fx.remove(),950);
@@ -1645,10 +1652,10 @@
     const interruptible=['mend','heavy','hex','ultimate'].includes(enemy.intent),interruptNeed=enemy.intent==='ultimate'?60:enemy.intent==='heavy'?42:enemy.intent==='hex'?34:24;
     if(interruptible&&enemy.hp>0&&(options.stagger||0)>=interruptNeed&&enemy.stagger>=60){state.battleMomentum=Math.min(100,state.battleMomentum+14);text=`INTERRUPTED! ${text}`;spawnFx('word','INTERRUPT');enemy.intent='attack';enemy.nextIntent=rollEnemyIntent(enemy);}
     if(affinity>1){text=`WEAKNESS! ${text}`;spawnFx('word',`${damageType.toUpperCase()} WEAKNESS`);}else if(affinity<1){text=`RESISTED. ${text}`;spawnFx('word',`${damageType.toUpperCase()} RESIST`);}
-    ui.battleLog.textContent=text.replace('{damage}',damage);animateClass(ui.enemySprite,'hit-anim');animateClass(ui.battleHero,options.skill?'skill-anim':'attack-anim');spawnFx('number',`-${damage}`,'enemy');
+    ui.battleLog.textContent=text.replace('{damage}',damage);animateClass(ui.enemySprite,'hit-anim');animateClass(ui.battleHero,options.skill?'skill-anim':'attack-anim');spawnFx('number',`-${damage}`,'enemy',damageType);
     if(options.slash!==false)spawnFx('slash');if(options.flash){flashBattle();hitStop(options.skill?90:70);}
     if(enemy.stagger>=100&&enemy.hp>0){enemy.stagger=0;enemy.stunned=true;enemy.broken=true;state.battleMomentum=Math.min(100,state.battleMomentum+15);setTimeout(()=>spawnFx('word','BREAK!'),120);ui.battleLog.textContent+=` ${enemy.name} is BROKEN — the next hit deals increased damage!`;chord([196,147,98]);}
-    if(options.skill&&!options.echo&&sigilIs('echo')&&enemy.hp>0&&Math.random()<.20){const echoDamage=Math.max(1,Math.floor(damage*.45));enemy.hp-=echoDamage;spawnFx('number',`-${echoDamage}`,'enemy');spawnFx('word','SKILL ECHO');ui.battleLog.textContent+=` Echo Sigil repeats ${echoDamage} damage.`;checkBossPhase(enemy);}
+    if(options.skill&&!options.echo&&sigilIs('echo')&&enemy.hp>0&&Math.random()<.20){const echoDamage=Math.max(1,Math.floor(damage*.45));enemy.hp-=echoDamage;spawnFx('number',`-${echoDamage}`,'enemy',damageType);spawnFx('word','SKILL ECHO');ui.battleLog.textContent+=` Echo Sigil repeats ${echoDamage} damage.`;checkBossPhase(enemy);}
     checkBossPhase(enemy);return damage;
   }
 
@@ -1673,16 +1680,16 @@
 
   function useJobSkill(slot){const p=state.player,enemy=state.battleEnemy,jobId=p.job,skill=currentJob().skills[slot-1];if(jobId==='cleric'&&slot===2&&p.hp>=p.maxHp){ui.battleLog.textContent='Your HP is already full.';beep(90);return false;}if(!spendMp(skill.cost))return false;const atk=effectiveAttack();let damage=0;
     if(jobId==='vanguard'&&slot===1){damage=applyEnemyDamage(atk*1.65+randomBetween(2,7),'Power Strike crashes for {damage} damage!',{skill:true,stagger:24,flash:true,type:'physical'});}
-    if(jobId==='vanguard'&&slot===2){damage=damageEnemy(atk*1.05+randomBetween(3,8),'War Cry hits for {damage}; your Attack rises!','physical');p.attackBuffTurns=3;}
-    if(jobId==='arcanist'&&slot===1){damage=damageEnemy(15+p.level*4+equippedWeapon().power*1.2+randomBetween(2,8),'Arc Bolt deals {damage} magic damage!','arcane');}
-    if(jobId==='arcanist'&&slot===2){damage=applyEnemyDamage(29+p.level*6+equippedWeapon().power*1.5+randomBetween(4,12),'Starfall erupts for {damage} damage and ignites the enemy!',{skill:true,stagger:18,flash:true,type:'fire'});enemy.dotTurns=3;enemy.dotDamage=7+p.level;enemy.dotName='burn';createBattleSurface('fire',3);}
-    if(jobId==='ranger'&&slot===1){const hit1=Math.max(1,Math.floor(atk*.72)+randomBetween(1,5)),hit2=Math.max(1,Math.floor(atk*.72)+randomBetween(1,5));damage=applyEnemyDamage(hit1+hit2,'Twin Shot lands twice for {damage} total damage!',{skill:true,stagger:16,type:'physical'});}
-    if(jobId==='ranger'&&slot===2){damage=damageEnemy(atk*1.12+randomBetween(2,7),'Venom Arrow deals {damage} damage and poisons the enemy!','poison');enemy.dotTurns=4;enemy.dotDamage=5+Math.floor(p.level*.8);enemy.dotName='poison';createBattleSurface('poison',3);}
+    if(jobId==='vanguard'&&slot===2){castAura(480);damage=damageEnemy(atk*1.05+randomBetween(3,8),'War Cry hits for {damage}; your Attack rises!','physical');p.attackBuffTurns=3;}
+    if(jobId==='arcanist'&&slot===1){castFx('bolt','arcane',170,1);damage=damageEnemy(15+p.level*4+equippedWeapon().power*1.2+randomBetween(2,8),'Arc Bolt deals {damage} magic damage!','arcane');}
+    if(jobId==='arcanist'&&slot===2){castFx('bolt','fire',260,1.6);damage=applyEnemyDamage(29+p.level*6+equippedWeapon().power*1.5+randomBetween(4,12),'Starfall erupts for {damage} damage and ignites the enemy!',{skill:true,stagger:18,flash:true,type:'fire'});enemy.dotTurns=3;enemy.dotDamage=7+p.level;enemy.dotName='burn';createBattleSurface('fire',3);}
+    if(jobId==='ranger'&&slot===1){castFx('arrow','physical',150,1);setTimeout(()=>castFx('arrow','physical',150,1),90);const hit1=Math.max(1,Math.floor(atk*.72)+randomBetween(1,5)),hit2=Math.max(1,Math.floor(atk*.72)+randomBetween(1,5));damage=applyEnemyDamage(hit1+hit2,'Twin Shot lands twice for {damage} total damage!',{skill:true,stagger:16,type:'physical'});}
+    if(jobId==='ranger'&&slot===2){castFx('arrow','poison',210,1.4);damage=damageEnemy(atk*1.12+randomBetween(2,7),'Venom Arrow deals {damage} damage and poisons the enemy!','poison');enemy.dotTurns=4;enemy.dotDamage=5+Math.floor(p.level*.8);enemy.dotName='poison';createBattleSurface('poison',3);}
     if(jobId==='paladin'&&slot===1){damage=applyEnemyDamage(atk*1.38+p.level*2+randomBetween(2,8),'Radiant Smite pierces for {damage} holy damage!',{skill:true,stagger:20,flash:true,type:'radiant'});}
-    if(jobId==='paladin'&&slot===2){let healBase=(Math.floor(p.maxHp*.38)+p.level*2)*(1+(runestone().healing||0));if(state.preparedMagic){healBase=Math.floor(healBase*1.18);state.preparedMagic=false;showToast('PREPARED BONUS');}const healed=Math.min(healBase,p.maxHp-p.hp);p.hp+=healed;state.guarding=true;ui.battleLog.textContent=`Sanctuary restores ${healed} HP and raises a holy guard.`;spawnFx('heal',`+${healed}`,'hero');animateClass(ui.battleHero,'guard-anim');createBattleSurface('radiant',3);}
+    if(jobId==='paladin'&&slot===2){castAura(520);let healBase=(Math.floor(p.maxHp*.38)+p.level*2)*(1+(runestone().healing||0));if(state.preparedMagic){healBase=Math.floor(healBase*1.18);state.preparedMagic=false;showToast('PREPARED BONUS');}const healed=Math.min(healBase,p.maxHp-p.hp);p.hp+=healed;state.guarding=true;ui.battleLog.textContent=`Sanctuary restores ${healed} HP and raises a holy guard.`;spawnFx('heal',`+${healed}`,'hero');animateClass(ui.battleHero,'guard-anim');createBattleSurface('radiant',3);}
     if(jobId==='rogue'&&slot===1){const crit=Math.random()<.48;damage=applyEnemyDamage(atk*(crit?2.25:1.18)+randomBetween(2,8),crit?'Perfect Backstab! {damage} critical damage!':'Backstab deals {damage} damage.',{skill:true,stagger:crit?25:13,flash:crit,type:'physical'});if(crit)spawnFx('word','CRITICAL!');}
-    if(jobId==='rogue'&&slot===2){damage=damageEnemy(atk*.95+randomBetween(2,6),'Smoke Veil cuts for {damage}; you fade from sight!','physical');p.evasionTurns=2;}
-    if(jobId==='cleric'&&slot===1){damage=damageEnemy(14+p.level*4+equippedWeapon().power+randomBetween(2,7),'Light Spear burns corruption for {damage} damage!','radiant');p.mp=Math.min(p.maxMp,p.mp+3);}
+    if(jobId==='rogue'&&slot===2){castAura(420);damage=damageEnemy(atk*.95+randomBetween(2,6),'Smoke Veil cuts for {damage}; you fade from sight!','physical');p.evasionTurns=2;}
+    if(jobId==='cleric'&&slot===1){castFx('bolt','radiant',170,1);damage=damageEnemy(14+p.level*4+equippedWeapon().power+randomBetween(2,7),'Light Spear burns corruption for {damage} damage!','radiant');p.mp=Math.min(p.maxMp,p.mp+3);}
     if(jobId==='cleric'&&slot===2){let healBase=(Math.floor(p.maxHp*.52)+p.level*3)*(1+(runestone().healing||0));if(state.preparedMagic){healBase=Math.floor(healBase*1.18);state.preparedMagic=false;showToast('PREPARED BONUS');}const healed=Math.min(healBase,p.maxHp-p.hp);p.hp+=healed;ui.battleLog.textContent=`Greater Heal restores ${healed} HP.`;spawnFx('heal',`+${healed}`,'hero');animateClass(ui.battleHero,'skill-anim');}
     if(jobId==='spellblade'&&slot===1){damage=damageEnemy(atk*1.18+p.level*3+randomBetween(3,9),'Flame Arc deals {damage} enchanted damage!','fire');enemy.dotTurns=2;enemy.dotDamage=5+p.level;enemy.dotName='burn';createBattleSurface('fire',3);}
     if(jobId==='spellblade'&&slot===2){damage=damageEnemy(atk*1.52+randomBetween(3,9),'Mana Edge strikes for {damage} and returns power!','arcane');p.mp=Math.min(p.maxMp,p.mp+5);}

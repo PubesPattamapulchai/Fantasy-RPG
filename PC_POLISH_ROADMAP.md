@@ -298,6 +298,34 @@ by what's most visible to the player first:
      this pass; a dedicated stagger *visual* treatment beyond hit-stop was not attempted here.
 2. **Spell effects (§51)** — every job's two starting skills need a distinct cast/travel/
    impact identity. Start with the 7 jobs' base kit (14 skills) before touching Ultimates.
+   **In progress, 2026-08-12.** Covered all 14 base-kit skills across three identity layers
+   (per `PHASE3_ART_DIRECTION.md`'s System D + the tiering rule):
+   - **Impact identity, systemic fix (all 14 skills).** Found that the particle-burst color for
+     a landed hit was almost always defaulting to generic physical-orange — `spawnFx('number',
+     '-42', ...)` was being color-classified by sniffing the fx *text* for element keywords, but
+     a bare damage number never contains "fire"/"poison"/etc. Fixed by threading the real
+     `damageType` (already computed in `applyEnemyDamage`, used for affinity/resist) straight
+     through to the burst-color lookup instead of guessing from text. Every skill's impact now
+     reliably reads as its actual element.
+   - **Travel identity, new projectile system (5 skills).** New `spawnProjectile()`/`drawCastFx()`
+     in `renderer2d-v14.js`: a `bolt` (glowing comet, magic) or `arrow` (physical/poison) crosses
+     from caster to target over a tuned duration, then hands off into the existing impact burst.
+     Wired to Arc Bolt, Starfall (1.6x scale per the cost-tiering rule), Twin Shot (fires twice,
+     90ms apart), Venom Arrow, and Light Spear.
+   - **Cast identity, new self-aura (3 skills).** New `spawnAura()`: an expanding ring on the
+     caster in their job's own accent color (System D), for skills that buff rather than throw
+     something — War Cry, Sanctuary, Smoke Veil.
+   - **Melee skills (5: Power Strike, Backstab, Radiant Smite, Flame Arc, Mana Edge)** —
+     intentionally left to the existing weapon-trail (job color) + the now-fixed elemental
+     impact burst, no new projectile. They're weapon techniques per their job descriptions, not
+     ranged spells, so a thrown-projectile visual would misrepresent them.
+   - **Greater Heal** — left as-is; already has its own distinct heal-flash/floatText treatment
+     from before this pass, no changes needed.
+   - **Not yet live-verified**, same environment blocker as the combat-feedback-pass entry above
+     (Chrome extension not connected this session). Code-review and `node --check` only.
+     Recommend confirming live: each of the 5 projectile skills visually travels and lands in
+     its correct color, the 3 aura skills show a ring on the hero, and the Twin Shot double-fire
+     doesn't leave a stray projectile if the enemy dies before the second one lands.
 3. **Lighting pass (§47, §49)** — dynamic light sources (torches, spell glow, moonlight),
    contact shadows. The renderer already has a lighting layer per the audit notes; this is
    about populating it with more light sources and tuning falloff/color.
