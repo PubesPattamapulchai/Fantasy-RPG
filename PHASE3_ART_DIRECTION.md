@@ -312,6 +312,111 @@ at this session's viewport size (DOM combat panels cover most of the canvas) —
 relied on canvas pixel/histogram sampling and event interception rather than an eyeballed
 screenshot.
 
+### 3d. Boss #4 — Sun-Eater Wyrm
+
+A fourth, distinct flavor of gap from the first three bosses. The Tyrant (§3) was misclassified
+into the wrong silhouette family; the Hydra (§3b) was correctly classified but missing its
+defining trait; the Forge Guardian (§3c) was correctly classified *and* colored into a real
+family palette but shared that palette with its trash-mob neighbor. The Sun-Eater Wyrm
+(`game.js`, `sunWyrm`, Ember Dunes, quest stage 20→21, `sprite: 'beast boss'`) has none of those
+three problems — `'sun-eater wyrm'.includes('wyrm')` is `true`, so it already falls into the
+beast (quadruped) silhouette family for free, same as the Hydra. The gap is upstream of family
+entirely: it's in `drawEnemy`'s default-color cascade, which is checked by `name` substring in a
+fixed order — `wolf`/`beast`/`rat` → `wraith`/`mage` → `golem`/`guard`/`knight` → `hydra`. The
+literal string `'sun-eater wyrm'` matches none of these: it doesn't contain `'beast'` (that word
+only appears in the `sprite` field, which this cascade never checks), it doesn't contain a
+contiguous `'rat'` (the letters are split across `...e-a-t-e-r...`, not `r-a-t` in sequence), and
+none of the other branches apply either. So the game's fourth boss fell all the way through to
+the plain default `body:'#6c3a3d', accent:'#ff765f'` — the exact muted red-brown/coral the Sewer
+Tyrant rendered with before its fix (§3), i.e. "generic unclassified enemy," despite being
+correctly silhouette-classified the whole time. Confirmed by re-reading the cascade `if` chain in
+`drawEnemy` before writing this entry.
+
+**System C consideration (unique to this boss):** the Ember Dunes run the `desert` biome
+palette — `sky:'#5e4938', far:'#846345', ground:'#9b774b', path:'#b59469', accent:'#ffd38a',
+fog:'#d7b990'`. Every one of those is a warm brown/tan/peach hue; `accent` (`#ffd38a`) computes to
+hue ≈37°, a fairly saturated sandy gold-orange, and it's the *brightest, most attention-grabbing*
+color already painted across the whole scene (torches aside). A literal bright solar-gold
+signature for a boss literally named after the sun would land within ~10-20° of that ambient hue
+and of the biome's own warm ground/path tones — exactly the "camouflages into ambient lighting"
+failure mode §1.1 warns the Tyrant's write-up already had to design around (there, it was the
+dungeon's violet; here it's the desert's own gold). Rather than fight the desert for the warm end
+of the wheel, this boss's identity leans **cold**: a near-black "eclipsed" void body with a
+blazing indigo-corona accent, evoking the boss "eating" the sun rather than being a sun itself.
+Cold-against-warm is the maximum possible contrast the palette wheel offers against a
+100%-warm-hued biome, which a same-family "brighter gold" pick could never match.
+
+**Palette:** body `#181322`, a near-black with a cool violet-void undertone — "the light this
+thing swallowed." Distinct from the beast family's shared tan/grey default (`#5e584f`/`#e9bd84`)
+and from all three prior bosses' own near-black boss bodies, each a different hue family on
+purpose: Tyrant's greasy sewer brown (`#241c17`), Hydra's swamp green (`#16332b`), Guardian's
+rust-charcoal (`#2f2118`), and now this boss's cool violet-black. Accent is `#6366f1`, an
+"eclipse-corona" indigo-violet — hue ≈239°, chosen to sit in the one hue lane not already claimed
+by System B's cool colors (`hex` at 270°, `brace` at 205°) while reading as neither. Against the
+desert's own `#ffd38a` accent (hue ≈37°) the gap is ≈158° — as far apart as the wheel allows,
+warm vs. cold — so the boss's rim-glow/eye-dot never blends into the sand the way a gold accent
+would have.
+
+**System B collision check (per §1.1):** checked `#6366f1` against all five telegraph colors:
+- `attack` `#e9a56a` (hue ≈28°) — ≈149° apart, and warm vs. cold besides. No collision.
+- `ultimate` `#ff4057` (hue ≈355°) — ≈116° apart. No collision.
+- `mend` `#72dc99` (hue ≈150°) — ≈89° apart. No collision.
+- `hex` `#b877ff` (hue ≈270°) — ≈31° apart, the first real judgment call. `#b877ff` is
+  `R184 G119 B255`, a warmer, pinker violet (red channel well above green); `#6366f1` is
+  `R99 G102 B241`, a cooler blue-violet (red and green nearly equal, both far below blue). Same
+  broad family at a distance, distinguished by undertone the same way the Tyrant's bile-green
+  (hue ≈83°) and `mend`'s green (hue ≈150°) share a family without colliding.
+- `brace` `#7dc8ff` (hue ≈205°) — ≈34° apart, the second judgment call. `#7dc8ff` is
+  `R125 G200 B255`, a cyan-leaning sky blue (green sits close to blue, red trails well behind);
+  `#6366f1` keeps red and green close to each other and well below blue, reading as violet-blue
+  rather than cyan-blue. Both gaps here (31°/34°) are wider than the Forge Guardian's own
+  accepted judgment call against `attack` (16°, §3c), so this is a comfortable margin by that
+  precedent, not a marginal one.
+
+**Silhouette addition (boss-unique, not shared with `duneScarab`/`sandWraith` or any other
+beast):** a trailing serpent-tail coil swept back from the rear of the torso (opposite the head,
+which the existing beast branch already draws at `+x`) — a direct silhouette payoff for the
+intro line, "The Sun-Eater Wyrm coils around the buried temple!" Drawn as two chained quadratic
+curves stroked with the torso's own body gradient (so it reads as part of the same creature, not
+a bolted-on shape) plus a thin accent-colored underglow, gated behind `identity?.coil` so no
+other `isBeast` enemy's draw path is touched. Deliberately the *only* silhouette addition for this
+boss — the eclipse/solar half of its identity is carried entirely by palette (the void-black body,
+the indigo corona accent lighting the existing eye-glow dot and boss rim-ring) rather than by a
+second competing shape, so the serpent-coil geometry and the eclipse-color concept each get their
+own channel instead of being crammed into one shape the way a "coiling body with corona rays"
+combo silhouette would have.
+
+**Regression check:** `identity` in `drawEnemy` is only ever non-null when `e.boss` is true *and*
+the enemy's name matches a `BOSS_IDENTITY` key by substring (`bossIdentity()` and its call site,
+`const identity=boss?bossIdentity(name):null;`). `duneScarab` (`sprite:'rat'`, not `boss:true`)
+and `sandWraith` (`sprite:'wraith'`, not `boss:true`) both get `identity===null` regardless of
+their own silhouette classification, so the new `'sun-eater wyrm'` key and the `identity?.coil`
+block never execute for them — worth noting `duneScarab` doesn't even match `isBeast` today (its
+name has no contiguous `rat`/`wolf`/`wyrm`/`hydra`/`toad`/`crawler` substring and its sprite string
+`'rat'` isn't checked by `isBeast`'s `sprite.includes('beast')` test), which is pre-existing
+behavior this pass doesn't touch. Every other `isBeast` enemy in the game — wolves, rats, and the
+already-shipped Tyrant/Hydra bosses — matches a different `BOSS_IDENTITY` key (or none at all), so
+`identity?.coil` is `undefined` for all of them and their draw path is byte-for-byte unaffected.
+`prismGolem`, `iceKnight`, `tempestRoc`, and `malachar` are `boss:true` but don't match
+`'sun-eater wyrm'` by substring either, so they're untouched — future boss passes, per the
+roadmap's one-boss-at-a-time sequencing.
+
+**Implemented and live-verified, 2026-08-23.** Fought the Wyrm live via save-edit fast-travel to
+a real victory. Canvas pixel-sampling confirmed the head/eye glow reads as near-exact `#6366f1`
+(`rgb(99,92,209)` sampled vs. `rgb(99,102,241)` expected) and the coil underglow matches the
+hand-computed blend of the accent stroke over the body gradient — the boss reads as a near-black
+violet body with an indigo glow and a visible trailing coil, nothing like the old default
+red-brown/coral or the desert's own warm palette. Both phase-transition bursts fired
+`{color:'#6366f1'}` at exactly the 66%/33% thresholds. A Thorn Wolf (non-boss, `isBeast`)
+re-checked afterward still renders with its original gray/amber look, no coil — confirms the
+`identity?.coil` gate holds. `questStage` advanced 20→21, the `sunstone` relic dropped correctly,
+zero console errors. One environment note worth keeping on record for future boss checks: a
+stale, already-open browser tab from earlier in the session showed a false-negative first
+reading (the *old* pre-fix silhouette), traced to Chrome suspending `requestAnimationFrame` on a
+backgrounded/hidden automation tab rather than any actual bug — closing it and opening a fresh
+tab resolved it immediately. Not a game issue, but a real trap for reading this kind of
+canvas-only visual evidence in this environment.
+
 ---
 
 ## 4. Fully-realized template #2 — Arc Bolt (Arcanist base skill)

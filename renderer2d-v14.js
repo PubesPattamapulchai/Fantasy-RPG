@@ -206,7 +206,14 @@
   // torso, gated the same way - this boss wasn't misclassified (it already matches isArmored)
   // and wasn't missing a family shape, it just shared its oreGolem neighbor's exact silhouette
   // and steel/cyan-blue color with zero differentiation; see PHASE3_ART_DIRECTION.md §3c.
-  const BOSS_IDENTITY={'sewer tyrant':{family:'beast',body:'#241c17',accent:'#9fd94a',widen:true,collar:true},'mire hydra':{family:'beast',body:'#16332b',accent:'#5be9ac',heads:true},'forge guardian':{family:'armored',body:'#2f2118',accent:'#ffcf4a',seams:true}};
+  // `coil` (Sun-Eater Wyrm, boss #4) adds a trailing serpent-tail arc behind the body - this
+  // boss *does* naturally match isBeast (name contains 'wyrm'), so the silhouette family was
+  // never the gap; the gap was color: 'sun-eater wyrm' contains none of the color-cascade's
+  // substrings ('beast'/'wolf'/contiguous 'rat'/'wraith'/'mage'/'golem'/'guard'/'knight'/'hydra'),
+  // so it fell through to the plain unclassified-enemy default (body:'#6c3a3d', accent:'#ff765f')
+  // - the same generic red-brown/coral the Tyrant used to render with before its fix. See
+  // PHASE3_ART_DIRECTION.md §3d.
+  const BOSS_IDENTITY={'sewer tyrant':{family:'beast',body:'#241c17',accent:'#9fd94a',widen:true,collar:true},'mire hydra':{family:'beast',body:'#16332b',accent:'#5be9ac',heads:true},'forge guardian':{family:'armored',body:'#2f2118',accent:'#ffcf4a',seams:true},'sun-eater wyrm':{family:'beast',body:'#181322',accent:'#6366f1',coil:true}};
   function bossIdentity(name){for(const k in BOSS_IDENTITY)if(name.includes(k))return BOSS_IDENTITY[k];return null;}
 
   function drawEnemy(e,x,y,z,time,action,nowMs=performance.now()){
@@ -223,6 +230,21 @@
     else if(isBeast){const wf=identity?.widen?1.15:1;roundRect(ctx,-z*.38*wf,-z*.32,z*.65*wf,z*.38,z*.13);ctx.fill();ctx.beginPath();ctx.arc(z*.28*wf,-z*.36,z*.17,0,TAU);ctx.fill();ctx.strokeStyle='#231d20';ctx.lineWidth=z*.055;ctx.beginPath();for(const lx of [-.26,-.04,.18]){ctx.moveTo(lx*wf*z,z*.01);ctx.lineTo((lx*wf-.03)*z,z*.28);}ctx.stroke();
       if(identity?.collar){ctx.save();ctx.strokeStyle=rgba(accent,.65);ctx.lineWidth=Math.max(1.5,z*.03);ctx.lineCap='round';const cx=z*.16*wf,cy=-z*.35,spikes=6;ctx.beginPath();for(let i=0;i<spikes;i++){const a=-1.15+i*(2.3/(spikes-1)),bx=cx+Math.cos(a)*z*.20,by=cy+Math.sin(a)*z*.20*.6,tx=cx+Math.cos(a)*z*.33,ty=cy+Math.sin(a)*z*.33*.6;ctx.moveTo(bx,by);ctx.lineTo(tx,ty);}ctx.stroke();ctx.restore();}
       if(identity?.heads){ctx.save();ctx.fillStyle=grad;ctx.strokeStyle='#231d20';ctx.lineWidth=z*.05;ctx.lineCap='round';const nbx=z*.02*wf,nby=-z*.27,extraHeads=[[-.13*wf,-.33,.125],[.05*wf,-.57,.115]];ctx.beginPath();for(const[hx,hy]of extraHeads){ctx.moveTo(nbx,nby);ctx.lineTo(hx*z,hy*z);}ctx.stroke();for(const[hx,hy,hr]of extraHeads){ctx.beginPath();ctx.arc(hx*z,hy*z,hr*z,0,TAU);ctx.fill();}ctx.restore();}
+      if(identity?.coil){ctx.save();
+        // Trailing serpent-tail coil, swept back from the torso's rear (opposite the head, which
+        // sits at +x per the arc above) - the "coils around the buried temple" intro line's
+        // silhouette payoff, no trash mob of the same family (duneScarab/sandWraith aren't even
+        // isBeast) ever draws this. Reuses the torso's own gradient fill as a stroke so the tail
+        // reads as part of the same body, plus a thin signature-accent underglow to tie it to
+        // this boss specifically (the eclipse identity lives in palette, not the silhouette -
+        // see PHASE3_ART_DIRECTION.md §3d for why the two concepts are kept on separate channels).
+        const tx0=-z*.35*wf,ty0=-z*.05;
+        ctx.beginPath();ctx.moveTo(tx0,ty0);
+        ctx.quadraticCurveTo(tx0-z*.24,ty0+z*.08,tx0-z*.14,ty0+z*.30);
+        ctx.quadraticCurveTo(tx0-z*.02,ty0+z*.48,tx0-z*.32,ty0+z*.44);
+        ctx.strokeStyle=grad;ctx.lineWidth=z*.15;ctx.lineCap='round';ctx.stroke();
+        ctx.strokeStyle=rgba(accent,.4);ctx.lineWidth=z*.045;ctx.stroke();
+        ctx.restore();}
     }
     else if(isCaster){ctx.beginPath();ctx.moveTo(0,-z*.70);ctx.quadraticCurveTo(-z*.33,-z*.45,-z*.28,z*.14);ctx.lineTo(0,z*.02);ctx.lineTo(z*.28,z*.14);ctx.quadraticCurveTo(z*.33,-z*.45,0,-z*.70);ctx.fill();ctx.beginPath();ctx.arc(0,-z*.64,z*.15,0,TAU);ctx.fill();}
     else {const width=isArmored?z*.64:z*.54;roundRect(ctx,-width*.5,-z*.56,width,z*.68,z*.12);ctx.fill();ctx.beginPath();ctx.arc(0,-z*.68,isArmored?z*.20:z*.18,0,TAU);ctx.fill();if(isArmored){ctx.fillStyle='rgba(205,224,235,.15)';ctx.fillRect(-z*.28,-z*.42,z*.56,z*.10);}
