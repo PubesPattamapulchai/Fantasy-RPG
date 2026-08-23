@@ -417,6 +417,128 @@ backgrounded/hidden automation tab rather than any actual bug — closing it and
 tab resolved it immediately. Not a game issue, but a real trap for reading this kind of
 canvas-only visual evidence in this environment.
 
+### 3e. Boss #5 — Prism Golem
+
+A fifth boss, but the same gap flavor as the Forge Guardian (§3c), not a new one. The Prism Golem
+(`game.js`, `prismGolem`, Temple of Glass, quest stage 24→25, `sprite: 'golem boss'`) was never
+misclassified — `'prism golem'.includes('golem')` is `true`, so it already fell into the armored
+(blocky, visor-band) silhouette family correctly, same as the Guardian. The actual gap: it also
+matched the exact same default-color branch every other armored enemy in the game gets
+(`name.includes('golem')||name.includes('guard')||name.includes('knight')` → steel/cyan-blue
+`body:'#545e68', accent:'#91cfee'`), including `glassSentinel`, the trash mob standing in the same
+Temple of Glass zone. Correct classification, zero differentiation — the game's fifth boss
+rendered as a slightly bigger version of the mook next to it, verified by re-reading the cascade
+before writing this entry, same conclusion the Guardian's write-up reached for its own zone.
+
+**System C consideration (unique to this boss):** the Temple of Glass runs the `glass` biome
+palette — `sky:'#241f37', far:'#3c3450', ground:'#514765', path:'#756784', water:'#34455f',
+accent:'#c9a9ff', fog:'#a596bd'`. Every one of those is a violet/lavender-grey hue; `accent`
+(`#c9a9ff`) computes to hue ≈262°, sitting almost on top of System B's own `hex` telegraph
+(`#b877ff`, hue ≈269°) and close to System A's party-violet (`#a88be8`) besides — exactly the
+"dungeon/glass violet is already crowded" warning §1.2 calls out by name. A boss literally named
+for a *prism* invites an obvious trap here: reach for violet as "the fanciest end of the rainbow"
+and land the signature color right on top of the one hue this biome, and one of System B's own
+telegraphs, already owns. Ruled out for exactly that reason — see the palette/collision reasoning
+below for what was picked instead and why.
+
+**Thematic reframe instead of a single-color fix:** unlike the first four bosses, "Prism Golem"
+names an optical phenomenon (white light splitting into a spectrum) rather than a creature with
+one obvious accent hue, so this boss gets a two-channel identity instead of the usual one:
+
+- **Silhouette (the "spectrum" half):** a small crystal shard juts from the shoulder, and a fan of
+  six thin rays in literal ROYGBV-family hues (`#ff5f5f #ff9f4d #ffe066 #7ee787 #5ec8ff #b98bff`,
+  each drawn at reduced alpha) splits off its tip — the direct silhouette payoff for "steps from
+  the temple's shattered heart," and a shape/pattern no trash mob of the same family
+  (`glassSentinel`) or the already-shipped armored-family boss (Forge Guardian) shares. This is
+  deliberately *not* a single new accent color the way the first four bosses each got one — a
+  multi-hue fan is the more thematically honest read of "prism" than picking one winner out of six
+  spectral colors and pretending the other five don't exist.
+- **Signature (the "one color the rest of the system needs" half):** `BOSS_SIGNATURE_COLOR` and
+  the eye-glow/rim-ring in `drawEnemy` only support one color per boss, so a representative accent
+  still had to be chosen for those. Rather than pick one of the six literal spectral hues (each of
+  which, per the collision check below, sits close to *something* already claimed — red near
+  `ultimate`, orange near `attack`, yellow near the Forge Guardian's own gold, green near `mend`,
+  blue near `brace`, violet near both `hex` and this biome's own ambient accent), the signature
+  uses `#ff5fce`, a saturated magenta-fuchsia — the "wrap-around" point between red and violet that
+  doesn't appear in a literal rainbow at all (magenta is a non-spectral, purely additive-mixed
+  color). Thematically it reads as "the flare where the spectrum wraps," not as an eighth spectral
+  band pretending to be one of the six; practically it's the one hue lane every literal spectral
+  color available to this boss would have had to fight over, left open.
+
+**Palette:** body darkens to `#1b1f2b`, a near-black with a cool blue-grey (not violet) undertone —
+"shattered obsidian/glass" rather than any of the four prior bosses' own near-black tones (Tyrant's
+sewer brown `#241c17`, Hydra's swamp green `#16332b`, Guardian's rust-charcoal `#2f2118`, Wyrm's
+violet-black `#181322`) and, deliberately, not violet-leaning itself despite the biome being awash
+in violet — a neutral charcoal lets both the magenta signature and the six-color spectrum fan pop
+without the body itself adding a seventh competing hue.
+
+**System B collision check (per §1.1), for the signature `#ff5fce` only** (the spectrum fan is
+exempt from this check — see the paragraph after):
+- hue ≈318°. `attack` `#e9a56a` (hue ≈28°) — ≈70° apart. No collision.
+- `ultimate` `#ff4057` (hue ≈353°) — ≈34° apart, the closest of the five and the one real judgment
+  call. `#ff4057` is `R255 G64 B87`, a hot red barely past pure red toward pink; `#ff5fce` is
+  `R255 G95 B206`, a true magenta with blue nearly matching red — visibly a different color
+  (crimson-red vs. hot-pink-magenta), not just a hue-wheel number. A comparable margin to the
+  Sun-Eater Wyrm's accepted 31°/34° calls against `hex`/`brace` (§3d).
+- `hex` `#b877ff` (hue ≈269°) — ≈50° apart. No real collision, and notably `#ff5fce` sits *further*
+  from `hex` than the biome's own ambient accent does (≈7° apart from `hex`), which is the
+  comparison that actually matters here — see below.
+- `mend` `#72dc99` (hue ≈142°) — ≈176° apart, effectively opposite on the wheel. No collision.
+- `brace` `#7dc8ff` (hue ≈205°) — ≈113° apart. No collision.
+
+**Why the spectrum fan doesn't need the same check:** System B's telegraph ring is always *one*
+solid pulsing color around the enemy. The fan is six different hues fired simultaneously as short
+static rays in a fixed fan shape, not a ring, and not pulsing — there's no single color a player
+could point to and confuse for a telegraph, and no shape overlap with the ellipse ring either. The
+one hue in the fan that would have been a real problem alone (`#b98bff`, the violet ray, sitting
+≈5° from `hex`'s `#b877ff`) is defused by being one-sixth of a multicolor pattern rather than the
+boss's ambient identity color; the ambient identity color (the eye-glow, the rim ring, the
+phase-transition burst — the parts of the boss that persist and could get confused with a ring) is
+the magenta signature, which clears `hex` by ≈50° as shown above.
+
+**Regression check:** `identity` in `drawEnemy` is only ever non-null when `e.boss` is true *and*
+the enemy's name matches a `BOSS_IDENTITY` key by substring (`bossIdentity()` and its call site,
+`const identity=boss?bossIdentity(name):null;`). `glassSentinel` (`sprite:'golem'`) is not
+`boss:true`, so `identity` is `null` for it and the new `identity?.prism` block never executes —
+its draw path is byte-for-byte unaffected, same guarantee the Guardian's write-up already
+established for `oreGolem`/`emberGuard`. Re-checked those two here as well: neither is `boss:true`,
+so they're unaffected by this change too, exactly as before (this pass didn't touch their entries
+or the shared cascade, only added a new `BOSS_IDENTITY` key). `iceKnight` and `malachar` are
+`boss:true` and armored-family (`sprite:'knight boss'`/`'guard boss'`), but neither name matches
+`'prism golem'` by substring, so `bossIdentity()` returns `null` for them too — future boss passes,
+untouched this session, per the roadmap's one-boss-at-a-time sequencing. `tempestRoc` is `boss:true`
+but bird-family, irrelevant to this armored-only addition regardless.
+
+**Implemented and live-verified, 2026-08-23 (one bug found and fixed during verification).**
+Fought the Golem live via save-edit fast-travel to a real victory. Pixel-sampling and a captured
+canvas crop confirmed the charcoal body, magenta eye-glow/rim (`#ff5fce`, sampled up to
+`rgb(236,96,189)`), and the six-color spectrum fan all render correctly. Both phase-transition
+bursts fired `{color:'#ff5fce'}` at exactly the 66%/33% thresholds. A fresh Forge Guardian battle
+(the other already-shipped armored-family boss) rendered with only its own bronze body/gold seams
+— no shard, no fan, no magenta — confirming the new `prism` block is correctly gated. `questStage`
+advanced 24→25 and the `sageLens` relic dropped correctly. Zero console errors throughout.
+
+**Bug found and fixed:** the initial shard anchor (`sx=z*.02, sy=-z*.62`) put every vertex of the
+shard triangle within the head circle's radius (`arc(0,-z*.68,z*.20)`, line ~255) — the shard
+rendered swallowed by/inside the head silhouette instead of jutting from the shoulder as intended,
+confirmed visually in the playtester's captured canvas crop. Fixed by moving the anchor to
+`sx=z*.30, sy=-z*.46` (a genuine shoulder position, ≥0.10z clear of the head circle's edge at
+every vertex) — a single coordinate change, verified by distance math, not re-playtested live
+after the fix (low-severity cosmetic positioning issue, same class of fix this pipeline's own
+etiquette treats as safe to apply inline rather than routing to a separate bugfixer pass). Worth a
+quick visual glance next time this boss comes up in any capacity, just to confirm the corrected
+position reads well in practice and not just in the distance math.
+
+**Informational, not a Prism Golem bug:** the playtester's live pixel-sampling found `glassSentinel`
+does *not* actually render steel/cyan-blue as this write-up's gap analysis assumed — it renders the
+plain fallback (`#6c3a3d`/`#ff765f`) instead, because `'glass sentinel'` doesn't match `golem`/
+`guard`/`knight` by *name* (only its `sprite` field is `'golem'`, which the color cascade doesn't
+check) — the same "family classified via `sprite`, colored via `name`" split already flagged as a
+likely issue for `malachar`/`crownDevourer` in `PC_POLISH_ROADMAP.md`. Pre-existing, untouched by
+this pass, and doesn't change this boss's outcome (charcoal+magenta vs. red/orange trash mob is
+still clearly distinct) — noted here for accuracy since it means the Golem/Sentinel contrast is
+real but not for the reason originally assumed.
+
 ---
 
 ## 4. Fully-realized template #2 — Arc Bolt (Arcanist base skill)

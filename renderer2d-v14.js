@@ -213,7 +213,12 @@
   // so it fell through to the plain unclassified-enemy default (body:'#6c3a3d', accent:'#ff765f')
   // - the same generic red-brown/coral the Tyrant used to render with before its fix. See
   // PHASE3_ART_DIRECTION.md §3d.
-  const BOSS_IDENTITY={'sewer tyrant':{family:'beast',body:'#241c17',accent:'#9fd94a',widen:true,collar:true},'mire hydra':{family:'beast',body:'#16332b',accent:'#5be9ac',heads:true},'forge guardian':{family:'armored',body:'#2f2118',accent:'#ffcf4a',seams:true},'sun-eater wyrm':{family:'beast',body:'#181322',accent:'#6366f1',coil:true}};
+  // `prism` (Prism Golem, boss #5) adds a crystal shard + fanned spectrum-ray silhouette off the
+  // shoulder - this boss *does* naturally match isArmored ('prism golem'.includes('golem')), same
+  // as the Forge Guardian, and shares that boss's exact gap flavor: correctly classified and
+  // colored by the shared golem/guard/knight steel/cyan-blue default, zero differentiation from
+  // its own trash-mob neighbor `glassSentinel`. See PHASE3_ART_DIRECTION.md §3e.
+  const BOSS_IDENTITY={'sewer tyrant':{family:'beast',body:'#241c17',accent:'#9fd94a',widen:true,collar:true},'mire hydra':{family:'beast',body:'#16332b',accent:'#5be9ac',heads:true},'forge guardian':{family:'armored',body:'#2f2118',accent:'#ffcf4a',seams:true},'sun-eater wyrm':{family:'beast',body:'#181322',accent:'#6366f1',coil:true},'prism golem':{family:'armored',body:'#1b1f2b',accent:'#ff5fce',prism:true}};
   function bossIdentity(name){for(const k in BOSS_IDENTITY)if(name.includes(k))return BOSS_IDENTITY[k];return null;}
 
   function drawEnemy(e,x,y,z,time,action,nowMs=performance.now()){
@@ -260,6 +265,35 @@
         // static silhouette addition rather than a second particle-spawn mechanism (burst() is
         // still the only place particles get spawned).
         ctx.fillStyle=accent;for(const[fx,fy] of [[-.06,.04],[.09,.06],[.20,-.06]]){ctx.beginPath();ctx.arc(fx*z,fy*z,z*.02,0,TAU);ctx.fill();}
+        ctx.restore();}
+      if(identity?.prism){ctx.save();
+        // Prism shard jutting from the shoulder - the boss-unique silhouette addition, drawn only
+        // for the Prism Golem; no other isArmored enemy (glassSentinel included, plus the already-
+        // shipped Forge Guardian boss) ever draws a shard or a spectrum fan. Physically distinct
+        // from the Forge Guardian's seam-cracks above even though both live in this same armored
+        // `else` branch - see PHASE3_ART_DIRECTION.md §3e.
+        // Anchored off to the shoulder (0.30z lateral offset), not centered above the torso like
+        // the first draft was - the head circle is arc(0,-z*.68,z*.20), and every vertex below
+        // was originally within that radius (playtest-confirmed the shard rendered swallowed by
+        // the head instead of jutting from the shoulder); this anchor keeps every vertex >=0.10z
+        // clear of the head circle's edge.
+        const sx=z*.30,sy=-z*.46,spikeLen=z*.22;
+        ctx.fillStyle='rgba(230,240,255,.4)';
+        ctx.beginPath();ctx.moveTo(sx-z*.05,sy);ctx.lineTo(sx,sy-spikeLen);ctx.lineTo(sx+z*.06,sy);ctx.closePath();ctx.fill();
+        // Fan of refracted-spectrum rays off the shard tip - deliberately several literal ROYGBV
+        // hues at once, at reduced alpha, rather than reusing the single `accent` color - so this
+        // silhouette addition can never be mistaken for a System B telegraph ring (always one
+        // solid pulsing color). `accent` itself stays a single off-spectrum magenta reserved for
+        // the eye-glow/rim-ring/phase-burst signature below; see §3e for why none of these six
+        // spectral hues was safe to promote to that single-color slot.
+        const spectrum=['#ff5f5f','#ff9f4d','#ffe066','#7ee787','#5ec8ff','#b98bff'];
+        ctx.lineCap='round';
+        for(let i=0;i<spectrum.length;i++){
+          const a=-1.55+i*(1.15/(spectrum.length-1));
+          ctx.strokeStyle=rgba(spectrum[i],.5);ctx.lineWidth=Math.max(1,z*.018);
+          ctx.beginPath();ctx.moveTo(sx,sy-spikeLen*.85);
+          ctx.lineTo(sx+Math.cos(a)*z*.32,sy-spikeLen*.85+Math.sin(a)*z*.30);ctx.stroke();
+        }
         ctx.restore();}}
     ctx.save();ctx.shadowBlur=boss?24:elite?16:10;ctx.shadowColor=accent;ctx.fillStyle=accent;ctx.beginPath();ctx.arc(isBeast?z*.31:0,isBeast?-z*.39:-z*.62,z*.045,0,TAU);ctx.fill();ctx.restore();
     if(!isSlime&&!isBird&&!isBeast){ctx.strokeStyle='#211b22';ctx.lineWidth=z*.07;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-z*.20,-z*.18);ctx.lineTo(-z*(.38+.16*pulse),z*.05);ctx.moveTo(z*.20,-z*.18);ctx.lineTo(z*(.38+.16*pulse),z*.05);ctx.stroke();}
