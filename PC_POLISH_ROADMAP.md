@@ -34,16 +34,16 @@ specialized agent (playtest, bugfix, feature, release, art-direction, narrative)
   (`modern2d.css` pointer-events layering) — keyboard shortcuts masked it, which is likely why
   it shipped unnoticed. Full detail and evidence: Phase 2 section.
 - Phase 1 + Phase 2 changes are committed (`e320a37`).
-- **Phase 3 — in progress.** Art-direction note written and committed
-  (`PHASE3_ART_DIRECTION.md`: palette rules, silhouette language, two fully-realized templates —
-  the Sewer Tyrant boss and the Arcanist's Arc Bolt). Combat feedback pass (§52), spell effects
-  pass (§51, all 14 base-kit skills), lighting pass (§47/§49), and the first six bosses of the
-  boss visual pass (§55, Sewer Tyrant, Mire Hydra, Forge Guardian, Sun-Eater Wyrm, Prism Golem,
-  Icebound Knight, Tempest Roc — 2 more remain) all implemented, live-verified, and (aside from
-  the Tempest Roc pass, done this session and still uncommitted) committed
-  (real battles across 5 jobs, boss phase transitions, Moonmere Village +
-  Frosthollow Village exploration, zero console errors throughout). Full detail: Phase 3 section
-  below.
+- **Phase 3 — in progress, boss visual pass nearly done.** Art-direction note written and
+  committed (`PHASE3_ART_DIRECTION.md`: palette rules, silhouette language, two fully-realized
+  templates — the Sewer Tyrant boss and the Arcanist's Arc Bolt). Combat feedback pass (§52),
+  spell effects pass (§51, all 14 base-kit skills), lighting pass (§47/§49), and **8 of the 9
+  bosses in the boss visual pass (§55)** — Sewer Tyrant, Mire Hydra, Forge Guardian, Sun-Eater
+  Wyrm, Prism Golem, Icebound Knight, Tempest Roc, Malachar — all implemented, live-verified, and
+  committed (real battles across 5 jobs, boss phase transitions, Moonmere Village + Frosthollow
+  Village exploration, zero console errors throughout). **Only `crownDevourer` (the true final
+  boss) remains for §55.** Full detail: Phase 3 section below, and see "What's left" at the
+  bottom of this file for the exact next-session plan.
 
 ## Guiding rules carried over from the original spec
 
@@ -393,35 +393,37 @@ by what's most visible to the player first:
      and cast Arc Bolt as Arcanist (spell-glow projectile). Zero console errors across all of it.
 4. **Boss visual pass (§55)** — unique silhouette/intro/phase-change/death per boss, done one
    boss at a time, playtested immediately after each (ties back into Phase 1's boss-fight
-   testing). **First seven bosses done — Sewer Tyrant (2026-08-12), Mire Hydra, Forge Guardian,
-   Sun-Eater Wyrm, Prism Golem, Icebound Knight, Tempest Roc (all 2026-08-23), all live-verified.**
-   2 more bosses remain — `malachar` (has a `BOSS_RELICS` entry) plus `crownDevourer` ("The Crown
-   Devourer", `crownCore` location, quest stage 38→39, no `BOSS_RELICS` entry) — the true final
-   boss, fought *after* Malachar; missed on the first pass through this list since `BOSS_RELICS`
-   doesn't cover it and it's easy to assume Malachar is the last one. `README.md`'s "Nine boss
-   encounters" count is what caught the miscount — worth cross-checking `game.js`'s `ENEMIES`
-   table directly (`boss:true` entries) rather than trusting `BOSS_RELICS` as the boss list next
-   time. Each of these 2 remaining bosses gets its own future session per the roadmap's own "one
-   at a time" sequencing.
-   - **Four distinct gap flavors identified so far, worth checking for on each remaining boss**:
-     (a) misclassified into the wrong silhouette family entirely (Sewer Tyrant — fell through to
-     the generic unclassified blob), (b) correctly classified but missing its own defining visual
-     trait (Mire Hydra — single head despite being a three-headed hydra by lore), (c) correctly
-     classified *and* correctly colored by the generic per-name rule, but sharing that generic
-     color/silhouette with zero differentiation from its own zone's trash mobs (Forge Guardian,
-     Prism Golem — both identical to their own zone's armored trash mob), (d) correctly classified
-     into its silhouette family but matched by *none* of the default per-name color rules at all,
-     rendering in the plain fallback red-brown/coral identical to an unclassified generic enemy
-     (Sun-Eater Wyrm — `'sun-eater wyrm'` contains none of the cascade's substrings). Don't assume
-     a boss has any one gap just because that was the last one found; check each boss's actual
-     `drawEnemy` match logic before designing its fix. **Now independently confirmed, not just
-     hypothesized**: the Prism Golem playtest found `glassSentinel` (its own trash-mob "neighbor")
-     doesn't actually render steel/cyan-blue as assumed — it renders the plain fallback too,
-     because it matches its silhouette family via `sprite` (`'golem'`) but the color cascade only
-     ever checks `name`, and `'glass sentinel'` doesn't contain `golem`/`guard`/`knight`. The same
-     `sprite`-vs-`name` split likely applies to `malachar` (`sprite:'guard boss'`) and
-     `crownDevourer` (`sprite:'wraith boss'`) — check this by direct trace when each of those
-     bosses' turn comes up rather than re-deriving it that session.
+   testing). **First eight bosses done — Sewer Tyrant (2026-08-12), Mire Hydra, Forge Guardian,
+   Sun-Eater Wyrm, Prism Golem, Icebound Knight, Tempest Roc, Malachar (all 2026-08-23), all
+   live-verified.** **Only 1 boss remains: `crownDevourer`** ("The Crown Devourer", `crownCore`
+   location, quest stage 38→39, no `BOSS_RELICS` entry — it's the true final boss, fought *after*
+   Malachar; missed on the first pass through this list since `BOSS_RELICS` doesn't cover it and
+   it's easy to assume Malachar is the last one). `README.md`'s "Nine boss encounters" count is
+   what caught the miscount — worth cross-checking `game.js`'s `ENEMIES` table directly
+   (`boss:true` entries) rather than trusting `BOSS_RELICS` as the boss list. **This is the exact
+   next step for a future session — see "What's left" at the bottom of this file for the full
+   dispatch-ready plan.**
+   - **Five distinct gap flavors identified across the 8 bosses done so far — check `crownDevourer`
+     against all of them, don't assume which one applies**: (a) misclassified into the wrong
+     silhouette family entirely (Sewer Tyrant — fell through to the generic unclassified blob),
+     (b) correctly classified but missing its own defining visual trait (Mire Hydra — single head
+     despite being a three-headed hydra by lore), (c) correctly classified *and* correctly colored
+     by the generic per-name rule, but sharing that generic color/silhouette with zero
+     differentiation from its own zone's trash mobs (Forge Guardian, Prism Golem), (d) correctly
+     classified into its silhouette family but matched by *none* of the default per-name color
+     rules at all, rendering in the plain fallback red-brown/coral identical to an unclassified
+     generic enemy (Sun-Eater Wyrm, Tempest Roc), (e) classified via `sprite` rather than `name`
+     for its *silhouette family*, while the separate color cascade only ever checks `name` — so it
+     falls through to the same plain fallback as (d), just reached via a `sprite`/`name` split
+     rather than a missing cascade entry. **(e) is now confirmed on three separate enemies, not
+     just hypothesized**: `glassSentinel` (found during the Prism Golem pass) and, live-confirmed
+     this session, both `malachar` (`sprite:'guard boss'`) and — as a live-confirmed side-finding,
+     not part of this boss's own fix — the trash mob `ashMage` (whose display name "Ashen Magus"
+     doesn't contain the substring "mage," so it renders the plain fallback despite `isCaster`
+     correctly routing its *silhouette* via `sprite`). **`crownDevourer` (`sprite:'wraith boss'`)
+     is very likely gap flavor (e) too — check this by direct trace first, don't assume it's a
+     repeat of any other flavor**, per this list's own recurring lesson that assuming the last
+     gap found repeats is exactly the mistake to avoid.
    - **Process lesson from the Tempest Roc pass, worth carrying into the last two bosses:** the
      first draft of that boss's signature color checked distance against `attack`/`ultimate`/
      `mend`/`brace`, the biome ambients, and prior boss signatures — but the table it built simply
@@ -640,6 +642,52 @@ by what's most visible to the player first:
      colors explicitly when picking a signature — not just the ones that seem relevant at a
      glance — since this is exactly how the near-miss above slipped past a first attempt that
      otherwise looked rigorous.
+   - **Eighth boss, 2026-08-23 — Malachar, Lord of Ash (the campaign's main antagonist).** A fifth
+     gap flavor, confirmed by direct trace: `isArmored` checks both `name` and `sprite`, so
+     Malachar (`sprite:'guard boss'`) correctly classifies as armored even though his own `name`
+     doesn't contain `guard`/`golem`/`knight` — but the separate color cascade only ever checks
+     `name`, so he fell all the way through to the plain default fallback, same as an unclassified
+     generic enemy. His own trash-mob neighbor `emberGuard` (name *does* contain `guard`) actually
+     renders the correct steel/cyan-blue — pre-fix, the game's main antagonist rendered plainer
+     than the mooks guarding his own hall, arguably the highest-stakes miss of the pass so far.
+     **Implementation**: applied the all-five-System-B-colors lesson from the Tempest Roc near-miss
+     immediately — computed every distance programmatically rather than eyeballing a partial list.
+     The citadel biome's own warm ember/red ambient (`#ff775f`) sits only ~16° from `ultimate` and
+     ~19° from `attack`, too tight to reuse safely even though warm IS the intentionally-correct
+     register for this late-campaign biome (per §1.2's ember-escalation note) — so rather than
+     fight for room in that crowded band, leaned into "Lord of *Ash*" instead: a muted, low-
+     saturation warm ash-grey signature (`#a89e93`, only ~11% saturated) that clears every nearby
+     saturated warm color (including its own closest neighbor, `attack`, at only 3.5° of hue) by a
+     large vividness gap rather than a hue gap — the same "differ in saturation, not hue" strategy
+     the Icebound Knight used against blue. Paired with a matching warm near-black ash body
+     (`#262320`) and a new boss-unique **broken Ember Crown** silhouette above the head — a jagged
+     five-point crown with one point deliberately shorter/offset to read as snapped — the direct
+     payoff for "lifts the broken Ember Crown," a shape no prior boss or any other enemy has drawn.
+     Vertex-clearance against the head circle checked up front (`.12z` clear), the same discipline
+     established after the Prism Golem's original head-overlap bug.
+     **Live-verified**: fought Malachar live to a real victory at the game's actual production
+     canvas size (the Electron window's own `minWidth:1024/minHeight:640` guarantees this size or
+     larger). Instrumented canvas draw calls confirmed the crown renders fully on-screen with clear
+     margin at the top (no clipping), and pixel-sampling confirmed the ash-grey signature/body,
+     matching neither the old red-orange fallback nor the generic steel-cyan. The phase-transition
+     burst fired `{color:'#a89e93'}` at the 66% threshold (the 33% threshold landed inside the same
+     killing blow under test conditions, so a second isolated burst wasn't separately observed —
+     not a code path this fix touches). `questStage` advanced 36→37, the `emberShard` relic
+     equipped correctly, `emberGuard` re-confirmed unaffected, zero console errors.
+     **Two findings surfaced, neither a regression from this fix — both low-priority backlog
+     items, not blockers:**
+     1. The battle canvas has a hard size floor (`Math.max(320,...)`/`Math.max(240,...)`) below
+        the Electron window's own enforced minimum. At that floor — unreachable in the shipped
+        desktop build, but theoretically reachable if `index.html` is ever served outside Electron
+        at a very small size — the crown's math places every prong off the top of the canvas,
+        invisible. Worth a passing note if `index.html` is ever repurposed for a non-Electron
+        context; not actionable against the current PC build.
+     2. **Live-confirmed, pre-existing, real:** `ashMage` ("Ashen Magus," same Ashen Citadel zone)
+        renders the plain fallback color instead of its intended purple caster palette — its
+        display name contains "Magus," not the substring "mage" the color cascade checks for, the
+        exact same `name`-vs-`sprite` split this pass fixed for Malachar, just hitting a different
+        enemy and not touched by this diff. A small, well-understood, single-enemy color fix —
+        good candidate for a quick `emberfall-bugfix` pass whenever convenient, not urgent.
 5. **Environment/biome pass (§44, §45, §46)** — architectural detail, decor density,
    parallax layers per biome. Do the biomes in campaign order so early-game first impressions
    improve first.
@@ -692,65 +740,117 @@ lightweight art doesn't predict where the new particle/lighting work will actual
 
 Everything below is what remains as of 2026-08-23, now that Phase 1, Phase 2, and four of
 Phase 3's seven sub-passes (art-direction note plus combat feedback, spell effects, and
-lighting) are done, plus 7 of 9 bosses in the fifth sub-pass (boss visuals).
+lighting) are done, plus **8 of 9 bosses** in the fifth sub-pass (boss visuals) — the closest
+this roadmap has been to closing out §55 since Phase 3 started.
 
-**Housekeeping — uncommitted.** Phase 1 + Phase 2 changes are committed (`e320a37`); the
-2026-08-12 Phase 3 work (art-direction note, combat feedback, spell effects, lighting, Sewer
-Tyrant boss visual) is committed, as are Mire Hydra, Forge Guardian, Sun-Eater Wyrm, Prism Golem,
-and Icebound Knight (all 2026-08-23) — see `git log` for the commit-by-commit trail. **The
-Tempest Roc boss visual pass (this session, 2026-08-23) is implemented and live-verified but not
-yet committed** (`renderer2d-v14.js`, `game.js`, `PHASE3_ART_DIRECTION.md`) — ask before
-committing, per this pipeline's own etiquette.
+**Housekeeping — all committed and pushed.** Phase 1 + Phase 2 (`e320a37`), and every Phase 3
+boss-visual commit through Malachar (Sewer Tyrant 2026-08-12; Mire Hydra, Forge Guardian,
+Sun-Eater Wyrm, Prism Golem, Icebound Knight, Tempest Roc, Malachar all 2026-08-23) are committed
+locally and pushed to `origin/emberfall-agent-pipeline` — see `git log` for the commit-by-commit
+trail. Nothing is left uncommitted from this session.
 
-**Phase 3 — Graphics & visual overhaul. In progress, roughly two-thirds through the 7-part
-sequence.**
-- Done and live-verified: art-direction note (`PHASE3_ART_DIRECTION.md`), combat feedback pass
-  (§52), spell effects pass (§51, all 14 base-kit skills), lighting pass (§47/§49), and boss
-  visual pass (§55) — 7 of 9 bosses done (Sewer Tyrant, Mire Hydra, Forge Guardian, Sun-Eater
-  Wyrm, Prism Golem, Icebound Knight, Tempest Roc), 2 remaining (see the Phase 3 §4 note above —
-  `crownDevourer` doesn't have a `BOSS_RELICS` entry, so it's easy to undercount this list if you
-  only check that table).
-- **Immediate next step, same sub-pass:** the remaining 2 bosses for §55, one at a time per the
-  roadmap's own sequencing — `malachar` and `crownDevourer` (the true final boss, fought after
-  Malachar). Each needs its own `BOSS_IDENTITY` entry in `renderer2d-v14.js` and
-  `BOSS_SIGNATURE_COLOR` entry in `game.js` (the pattern is now established and reusable across
-  the different kinds of gap seen so far — misclassified silhouette (Tyrant), missing
-  defining-trait silhouette (Hydra), correctly classified/colored but zero differentiation from
-  trash mobs (Forge Guardian, Prism Golem), correctly classified but uncolored by any default
-  rule (Sun-Eater Wyrm, Tempest Roc), correctly classified/colored but colliding with the biome's
-  own ambient/telegraph hues (Icebound Knight) — and a now independently-confirmed wrinkle (found
-  live via `glassSentinel` during the Prism Golem pass, not just hypothesized): `malachar`/
-  `crownDevourer` likely match their silhouette family via `sprite` (`'guard boss'`/`'wraith
-  boss'`), not `name`, while the color cascade only ever checks `name`, so they may render fully
-  uncolored the same way the Wyrm/Roc did. Check each remaining boss's actual `drawEnemy` match
-  logic and lore/intro text before assuming which kind of gap it has, and — per the Tempest Roc
-  near-miss above — explicitly check the chosen signature color against **all five** System B
-  colors, not a partial list, before calling a color choice done. Live playtest each before being
-  called done — don't batch multiple bosses into one unverified pass.
-- **Not started:** environment/biome pass (§44–46), character/enemy readability pass (§54),
-  UI/typography/icon pass (§42 UI bullet, §58) — per the roadmap's own ordering (biome →
-  readability → UI, UI deliberately last).
-- Phases 4 (Performance) and 5 (Final QA) still can't start — both explicitly depend on all of
-  Phase 3 landing first, per the roadmap's own ordering rationale.
+---
+
+### ⭐ Immediate next step for the next session: finish §55 with Crown Devourer (the last boss)
+
+This is a fully scoped, ready-to-dispatch task — no re-derivation needed, just follow the
+established pattern one more time:
+
+**The boss:** `game.js`'s `crownDevourer` ("The Crown Devourer"), `hp:560, attack:34, boss:true,
+sprite:'wraith boss'`, intro `"The hunger inside the Crown tears free of history itself!"`.
+Fought at the Crown Core (`crownCore` map, biome `'core'`), the one enemy on that map (`x:8,y:1`),
+gated behind `state.questStage===38` — this is the true final boss fight of the campaign, fought
+*after* Malachar, in a location with no `BOSS_RELICS` entry (don't let that make you think it's
+skippable or already covered).
+
+**What to check before designing the fix (don't assume — trace it):**
+- `sprite:'wraith boss'` → `isCaster` almost certainly matches via `sprite.includes('wraith')`,
+  the same way `'malachar'` matched `isArmored` via `sprite.includes('guard')` — but the color
+  cascade's `wraith`/`mage` branch only checks `name`, and `'the crown devourer'` doesn't contain
+  `wraith` or `mage`. **This is very likely gap flavor (e)** (see the "five distinct gap flavors"
+  note in the Phase 3 §4 section above) — silhouette correctly routed via `sprite`, color falling
+  through to the plain unclassified fallback (`#6c3a3d`/`#ff765f`) — but confirm this by direct
+  trace first, per this list's own recurring lesson not to assume the last-found gap repeats.
+- Check the `core` biome's palette (`renderer2d-v14.js`'s `palettes.core`) before picking a color
+  — per §1.2, `core` is the most extreme end of the "hell/ember" warm-red escalation, likely even
+  warmer/more saturated than `citadel` was for Malachar. The citadel's own warm ambient was
+  already only ~16-19° from `ultimate`/`attack` — `core` is probably tighter still, so the same
+  "differ by saturation, not hue" strategy that worked for Malachar (and originally for the
+  Icebound Knight) is worth trying first rather than re-fighting for hue room.
+- **Explicitly compute and list distance to all five System B colors** (`attack`, `ultimate`,
+  `hex`, `mend`, `brace`) before calling any color choice done — this is the second time this note
+  has been carried forward; the Tempest Roc pass (§3g) is the cautionary tale for what happens
+  when a comparison table is partial instead of complete.
+- Think about silhouette: this is the campaign's true final boss, described as "the hunger inside
+  the Crown" tearing free — something eldritch/crown-corrupted, not just "another robed caster."
+  No prior boss has drawn a crown-corruption/void/hunger-mouth motif (Malachar's crown was a
+  *worn*, physical, broken royal crown — this could invert that: a crown *consuming* or
+  *dissolving into* the boss, or a devouring maw silhouette, to earn its status as the actual last
+  fight rather than reusing Malachar's crown idea).
+
+**Dispatch-ready plan (same pattern as every prior boss this session):**
+1. `Agent(subagent_type: "emberfall-feature-builder")` — implement the `crownDevourer`
+   `BOSS_IDENTITY` entry (`renderer2d-v14.js`) + `BOSS_SIGNATURE_COLOR` entry (`game.js`) +
+   `PHASE3_ART_DIRECTION.md` write-up (`### 3i. Boss #9 — Crown Devourer`, following §3–§3h's
+   structure). Give it this section's findings above as a starting brief so it doesn't re-derive
+   them. Explicitly require the full five-color System B check and a vertex-clearance check
+   against whatever family's head-circle geometry applies once the silhouette family is confirmed.
+2. Review the diff yourself (or have the dispatching session do it) — specifically re-derive the
+   System B hue/saturation distances independently before trusting the report, the way this
+   session caught the Tempest Roc near-miss; don't just trust a "no collision" claim without
+   redoing the math.
+3. `Agent(subagent_type: "emberfall-playtester")` — live-verify: visual (pixel-sample/histogram,
+   screenshots have been unreliable all session — hide the DOM battle overlay or sample the raw
+   canvas), phase-transition burst color at 66%/33%, regression check on other `isCaster`/relevant
+   enemies, full defeat confirming `questStage` advances 38→39 (this ends the main campaign —
+   watch for any post-victory/epilogue flow that might behave differently than a mid-campaign
+   boss kill).
+4. Update `PHASE3_ART_DIRECTION.md` §3i and this roadmap's Phase 3 §4 section with the verified
+   result, following the exact format every one of the 8 completed bosses above uses.
+5. Commit, then **§55 is fully done — all 9 bosses — and Phase 3's boss visual pass can be marked
+   closed.**
+
+**After Crown Devourer lands, Phase 3 has three sub-passes left, in this order (per the roadmap's
+own sequencing, unchanged since Phase 3 started):**
+- Environment/biome pass (§44–46) — architectural detail, decor density, parallax layers, done in
+  campaign order.
+- Character/enemy readability pass (§54) — silhouette/color-coding so basic/ranged/tank/caster/
+  elite/boss are identifiable without reading text. Worth noting: the boss visual pass just spent
+  9 bosses' worth of effort establishing exactly this kind of per-family differentiation logic —
+  §54 should audit whether the same rigor needs to extend to *elite* (non-boss) enemies, which
+  currently only get a scale bump + reduced-opacity ring, no bespoke identity.
+- UI/typography/icon pass (§42 UI bullet, §58) — deliberately last.
+- Phases 4 (Performance) and 5 (Final QA) still can't start until all of Phase 3 lands.
+
+**Two small, low-priority backlog items surfaced during the Malachar verification (not blockers,
+not part of §55, good candidates for a quick standalone pass whenever convenient):**
+1. `ashMage` ("Ashen Magus") renders the plain color fallback instead of its intended purple
+   caster palette — same `name`-vs-`sprite` gap-flavor-(e) pattern as several bosses, just on a
+   trash mob. Small, well-understood, single-enemy fix — good `emberfall-bugfix` candidate.
+2. The battle canvas's hard minimum-size floor (below the Electron window's own enforced minimum,
+   so unreachable in the shipped desktop build) would clip Malachar's crown if ever reached outside
+   Electron. Not actionable against the current PC build; just a note if `index.html` is ever
+   served in a non-Electron context.
+
+---
 
 **Hands-on `.exe`/real-OS-window pass (cheap, but genuinely needs a packaged/`npm start`
-Electron window — a connected browser tab, which is what got this session's Chrome-driven
-verification unblocked, still isn't the same thing):**
+Electron window — a connected browser tab, which is what's unblocked every Chrome-driven
+verification this session, still isn't the same thing) — unchanged since Phase 1, still open:**
 - Alt-tab away during a live timed-strike window and confirm it auto-resolves as a miss
   instead of sticking (Phase 1 finding #1 — code review says it should be fine, never
   empirically reproduced).
 - Full resolution sweep — 1280×720, 1600×900, 1920×1080, 2560×1440, one ultrawide, one very
   short window — re-checking the Phase 1 battle-overlap fix, the Phase 2 Options screen, and
-  now all of Phase 3's new VFX (weapon trails, projectiles, light pools, the Sewer Tyrant's new
-  silhouette) at each size. The browser-automation viewport has stayed capped around 1254×568
-  across every session so far, so only the "short window" end of that matrix has actually been
-  seen — this has been true since Phase 1 and is still unresolved.
+  now all of Phase 3's new VFX (weapon trails, projectiles, light pools, all 8 shipped bosses'
+  new silhouettes) at each size. The browser-automation viewport has stayed capped around a short
+  height across every session so far, so only the "short window" end of that matrix has actually
+  been seen.
 - Click through Options → Window Mode (Windowed/Borderless/Fullscreen) and each Resolution
   preset. The renderer-side code and IPC contract are verified; the actual main-process window
   transitions on a real OS window are not.
 - A genuine long-session soak (leave the game running through a full campaign act, not just
   ~10 minutes) to properly close out the Phase 1 memory-check item — now more relevant than
   when it was first flagged, since Phase 3 has since added new persistent-ish state
-  (`state.castFx`/`state.particles` arrays in the renderer) worth watching for unbounded growth
-  over a real long session, not just the ~10-minute sessions this project's live-verification
-  passes have used so far.
+  (`state.castFx`/`state.particles` arrays in the renderer, plus 8 bosses' worth of new
+  `BOSS_IDENTITY`-gated draw calls) worth watching for unbounded growth over a real long session.

@@ -783,6 +783,201 @@ confirming `wingspan`/`crackle` didn't leak. Both phase-transition bursts fired
 `{color:'#a86bb4'}` at the 66%/33% thresholds (monkey-patched `spawnFx`). `questStage` advanced
 32→33 and the `skyFeather` relic dropped correctly (`state.player.relics`). Zero console errors.
 
+### 3h. Boss #8 — Malachar
+
+An eighth boss, the campaign's main antagonist, fought immediately before the true final boss
+(`crownDevourer`, explicitly out of scope for this pass — its own future session). Malachar
+(`game.js`, `malachar`, Ashen Citadel, `citadel` biome, quest stage 36→37, `sprite: 'guard
+boss'`) is fought alongside trash mobs `emberGuard` (`name.includes('guard')` → armored) and
+`ashMage` (caster) in the same throne hall.
+
+**The gap — a fifth flavor, reached via a route no prior boss hit.** `drawEnemy`'s `isArmored`
+check reads `name.includes('golem')||name.includes('guard')||name.includes('knight')||
+name.includes('sentinel')||sprite.includes('golem')||sprite.includes('knight')||
+sprite.includes('guard')` — it checks **both** `name` and `sprite`. `'malachar, lord of
+ash'.includes('guard')` is `false`, but `sprite:'guard boss'` does contain `guard`, so
+`isArmored` evaluates `true` via the `sprite` branch alone — Malachar was never misclassified,
+same as the Guardian/Golem/Knight before him. The actual gap is one line away: the separate
+default-color cascade (`if(name.includes('golem')||name.includes('guard')||
+name.includes('knight')){body='#545e68';accent='#91cfee';}`) only ever checks `name`, never
+`sprite`. Since `'malachar, lord of ash'` contains none of `golem`/`guard`/`knight`/`wolf`/
+`beast`/a contiguous `rat`/`wraith`/`mage`/`hydra` either, none of the cascade's branches fire,
+and he fell all the way through to the plain unclassified default (`body:'#6c3a3d',
+accent:'#ff765f'`) — the same generic red-brown/coral the pre-fix Tyrant, Sun-Eater Wyrm, and
+Tempest Roc all rendered with, just reached through the `sprite`-vs-`name` split rather than a
+missing cascade entry. Confirmed by re-reading both the `isArmored` check and the color cascade
+directly before writing any code — this is the exact split the Prism Golem's write-up (§3e)
+already flagged as "likely" for `malachar`/`crownDevourer` without confirming it; this pass
+confirms it directly for Malachar.
+
+Worth stating plainly, since it's the highest-stakes miss of the eight bosses so far
+narratively: his own trash-mob neighbor `emberGuard` (`name: 'Ember Guard'`, whose `name`
+*does* contain `guard`) actually gets the correct steel/cyan-blue color. Before this fix, the
+game's primary antagonist rendered as a plainer, less-distinguished silhouette than the mooks
+guarding his own hall.
+
+**System C / generic-default / System B check — computed exactly, all five System B colors,
+per §3g's own postmortem (its first draft's omission of `hex` from the check table is exactly
+the mistake this pass was told not to repeat).** The obvious move for "Lord of Ash" plus a
+throne hall literally on fire is a bright ember-orange signature. Before picking anything, the
+actual hex values already in orbit, computed as real HSL (hue/saturation/lightness), not just
+eyeballed:
+
+| Color | Hex | Hue | Sat | Light | Where it's used |
+|---|---|---|---|---|---|
+| `citadel` biome ambient `accent` | `#ff775f` | 9.0° | 100% | 68.6% | This zone's own environment tint (System C) |
+| Generic unclassified-enemy default `accent` | `#ff765f` | 8.6° | 100% | 68.6% | Every enemy (including Malachar, pre-fix) that matches nothing in the color cascade |
+| System B `attack` | `#e9a56a` | 27.9° | 74.3% | 66.5% | Attack-intent telegraph ring, any enemy |
+| System B `ultimate` | `#ff4057` | 352.8° | 100% | 62.5% | Ultimate-intent telegraph ring, any enemy |
+| System B `hex` | `#b877ff` | 268.7° | 100% | 73.3% | Hex-intent telegraph ring, any enemy |
+| System B `mend` | `#72dc99` | 142.1° | 60.2% | 65.5% | Mend-intent telegraph ring, any enemy |
+| System B `brace` | `#7dc8ff` | 205.4° | 100% | 74.5% | Brace-intent telegraph ring, any enemy |
+
+Per §1.2, `citadel`/`core` are *deliberately* warm ember accents as the late-campaign
+escalation — unlike every prior boss, "avoid warm because the biome owns it" is the wrong
+lesson to draw here; warm is the correct, intentional register for both the biome and a boss
+described via a burning throne hall and an "Ember Crown." The actual, narrower problem: the
+citadel's own ambient accent (hue 9.0°) sits only **16.2° from `ultimate`** (352.8°) and
+**18.9° from `attack`** (27.9°) — a boss whose signature ambient glow (eye, rim ring,
+phase-burst) sat in that same neighborhood would risk exactly the failure §1.1 warns hardest
+against: a boss's ambient identity fusing visually with the telegraph ring that appears over it
+a beat before it acts. And the generic default accent (`#ff765f`, hue 8.6°) that Malachar
+currently renders with is a near-duplicate of the citadel's own ambient hue, all but confirming
+this warm-red corridor is fully occupied territory already, not open for a new signature to
+move into.
+
+**The chosen direction: lean into "Lord of *Ash*" as a legitimate, honest alternative register
+to "Ember," rather than fighting for the last few degrees of an already-crowded warm-red
+band.** Ash is what's left *after* the fire — dead where the environment is still burning,
+which reads as a real narrative point (his own throne hall's fire has become the thing he
+presides over, not the thing that still moves him) as well as giving strong silhouette contrast
+against the citadel's own warm ambient, the same "step off the crowded axis" strategy the
+Icebound Knight used against the crowded ice-blue band (§3f) and the Sun-Eater Wyrm used
+against the desert's own warm gold (§3d) — except here the fix isn't a hue swap (there's
+nowhere obviously safe on the hue wheel left for a *saturated* warm color to sit — computed
+below) but a **saturation drop**, the same axis-change the Icebound Knight's frost-white used,
+applied to a warm hue instead of a cool one:
+
+- **Signature/accent — `#a89e93`.** R168/G158/B147, hue 31.4°, saturation 10.8%, lightness
+  61.8% — a muted warm ash-grey. Distance to the citadel/default warm-red corridor by hue alone
+  is unremarkable (22–23°), but the real defense is saturation: 10.8% against a corridor that's
+  either 100% saturated (`citadel`/`default`/`ultimate`/`hex`/`brace`) or a still-vivid 60–75%
+  (`attack`/`mend`) — a muted stone-and-ember-ash color reads as categorically different from
+  any of those vivid hues regardless of how close the raw hue angle lands, the identical
+  "differ in vividness, not hue" argument the Forge Guardian (§3c) and Icebound Knight (§3f)
+  already used, just with a starker saturation gap than either of them needed. The closest call
+  by hue is `attack` at only **3.5°** apart — the tightest hue gap of any boss signature check
+  so far, tighter than the Forge Guardian's own 16° minimum — but the saturation gap there is
+  74.3% → 10.8%, roughly a 63-point drop, comfortably the largest vividness-only separation any
+  boss in this pass has relied on. Every other System B color clears by a wide hue margin on top
+  of the saturation gap: `ultimate` 38.6°, `mend` 110.7°, `hex` 122.7°, `brace` 174.0° — `hex`
+  specifically re-checked and cleared explicitly, per §3g's postmortem about not omitting it.
+  Against the citadel ambient (22.4° hue distance, saturation 100% vs 10.8%) and the plain
+  default fallback (22.8° hue distance, same saturation gap) the same categorical argument
+  holds — a dusty ash-grey next to a vivid ember-coral is trivially distinguishable at a glance,
+  same conclusion, wider margin.
+- Checked against all seven prior boss signatures too: `forgeGuardian`'s gold (`#ffcf4a`,
+  hue 44.1°) is the closest at 12.7° of hue, cleared the same way (its saturation is 100% vs
+  this boss's 10.8%) — a bright saturated gold-spark vs. a muted ash-grey. Every other prior
+  signature (`sewerTyrant` 52.9°, `mireHydra` 122.8°, `sunWyrm` 152.7°, `prismGolem` 73.0°,
+  `iceKnight` 168.6°, `tempestRoc` 101.3°) clears by a wide hue margin regardless. `iceKnight`'s
+  own near-white (`#eef0f1`, hue 200°, saturation 9.7%, lightness 93.9%) is the one signature
+  built on the same "low-saturation" idea — differentiated by lightness (61.8% vs 93.9%, a
+  visibly darker mid-tone ash-grey rather than a near-white glint) and by hue family (warm 31°
+  vs cool 200°, opposite sides of the wheel) — the two near-neutral signatures read as "warm
+  ash" and "cold frost" respectively, not as the same color twice.
+- **Body — `#262320`.** R38/G35/B32, hue 30.0°, saturation 8.6%, lightness 13.7% — a
+  warm-neutral near-black, deliberately built to echo the signature's own hue (both ≈30°) so
+  the boss reads as one coherent "ash, dark to light" family rather than an unrelated body/accent
+  pair. Checked against every other near-black boss body: Tyrant's sewer brown (`#241c17`),
+  Hydra's swamp green (`#16332b`), Guardian's rust-charcoal (`#2f2118`, hue 23.5° but
+  saturation 32.4% — a real warm-brown, not neutral), Wyrm's violet-black (`#181322`), Golem's
+  blue-grey-black (`#1b1f2b`), Knight's blue-black (`#10151c`), and Roc's storm-grey
+  (`#1b1e24`, hue 220° but saturation 14.3% — a *cool*-neutral). Malachar's body sits closest in
+  hue to Guardian's (7.9°) but is far lower-saturation (8.6% vs 32.4%) — a true neutral ash vs a
+  visibly warm rust-metal — and closest in "near-neutral" character to Roc's, but on the
+  opposite side of the hue wheel (30° warm vs 220° cool, 171° apart) — the same warm/cool split
+  their signature accents also take, a deliberate echo: two low-saturation near-black boss
+  bodies in the game, one warm-neutral (ash, after fire) and one cool-neutral (storm, before
+  it).
+
+**Silhouette — the Broken Ember Crown.** A jagged, asymmetric crown sitting above the head,
+drawn filled with the torso's own body gradient (so it reads as part of the boss, the same idiom
+the Sun-Eater Wyrm's coil used, §3d) with a glowing accent-colored trace along the jagged top
+edge and a small ember-fleck glow at each point (reusing the Forge Guardian's seams / Tempest
+Roc's crackle screen-blend glow technique verbatim rather than inventing a new mechanism) — the
+direct, honest payoff for "Malachar lifts the broken Ember Crown," a shape no prior boss (or any
+other enemy in the game) has ever drawn. The middle of the crown's five points is deliberately
+shorter and offset rather than a fifth matching spike — a snapped, crooked point, the literal
+"broken" read, not just a generic crown silhouette. Gated behind a new `crown` flag on this
+boss's `BOSS_IDENTITY` entry only, inside the existing armored `else` branch alongside
+`seams`/`prism`/`blade` — additive, no restructuring of the branch.
+
+**Vertex-clearance check against the armored branch's head circle.** Re-confirmed from the
+actual code (not assumed to carry over from a different family): the armored branch's head
+circle is `arc(0,-z*.68,z*.20)`, radius `z*.20`. The crown's band is a rect spanning `y=-z*1.03`
+(top) to `y=-z*1.00` (bottom, since `roundRect`'s `y+h` extends downward toward the body/head).
+The closest point of the entire crown shape to the head's center is the band's bottom edge at
+`x=0` (directly above center, and within the band's `x∈[-.28,.28]` span) — distance
+`|-1.00-(-.68)| = .32z` from the head center, `.12z` clear of the `.20z` radius. Every prong tip
+sits at a more negative `y` (further from center) than the band, so once the band is confirmed
+clear, the whole shape is — the same discipline the Prism Golem's corrected shard (§3e, `.10z`
+clearance) and the Icebound Knight's blade (§3f, `.14z` clearance) both used, checked up front
+this time rather than caught by playtesting.
+
+**Regression check.** `identity` in `drawEnemy` is only ever non-null when `e.boss` is `true`
+*and* the enemy's name matches a `BOSS_IDENTITY` key by substring (`bossIdentity()` and its call
+site, `const identity=boss?bossIdentity(name):null;`) — unchanged this pass. `emberGuard`
+(`name: 'Ember Guard'`, `sprite: 'guard'`) and `ashMage` (`sprite: 'mage'`, routed to `isCaster`
+entirely, a different branch this pass never touches) are both relevant trash mobs in the same
+zone but neither is `boss:true`, so `identity` is `null` for both and `identity?.crown` never
+executes for them — their draw path is byte-for-byte unaffected. `oreGolem`, `glassSentinel`,
+and `frostShade` (checked again here for completeness, same as every prior boss write-up did
+for its own zone) are likewise not `boss:true`, unaffected on the same grounds. `crownDevourer`
+is `boss:true` but `sprite: 'wraith boss'` → `isCaster`, never `isArmored`, and `'the crown
+devourer'` doesn't match the substring `'malachar'` either — untouched on two independent
+grounds, explicitly out of scope for this pass per the roadmap's own instruction. Grepped the
+full enemy table for any other occurrence of the substring `malachar` and found exactly one
+enemy entry (`malachar` itself) — no accidental cross-match risk from the new `BOSS_IDENTITY`
+key.
+
+**Implemented and live-verified, 2026-08-23.** Fought Malachar live via save-edit fast-travel to
+a real victory (at the standard Electron battle-canvas size, `state.w=491,h=368` — the game's own
+`minWidth:1024/minHeight:640` window floor guarantees this size or larger). Instrumented the
+actual canvas draw calls (monkey-patched `translate`/`scale`/`moveTo`/`lineTo`/`arc`) and
+cross-checked against `getImageData()` pixel sampling: the tallest crown prong lands ~2.9% down
+from the canvas top with clear margin — zero clipping at production size — and the crown/eye-glow
+sampled as a muted warm ash-grey/off-white (consistent with `#a89e93`), the torso as the `#262320`
+body gradient, neither matching the old red-orange fallback (`#ff765f`) nor the generic
+steel-cyan (`#91cfee`). The phase-transition burst fired `{color:'#a89e93'}` exactly at the 66%
+threshold (the 33% threshold landed inside the same killing blow under test-buffed stats, so a
+second isolated burst wasn't observed separately — not a code path this diff touches).
+`questStage` advanced 36→37, the `emberShard` relic (Ember Crown Shard) equipped correctly, zero
+console errors. `emberGuard` re-confirmed rendering its own correct steel-cyan, unaffected.
+
+**Two findings surfaced during verification, neither a regression from this pass, both worth
+carrying into the backlog rather than fixing here:**
+1. **Low-severity, this pass's own edge case:** `renderer2d-v14.js`'s battle canvas has a hard
+   floor (`state.w=Math.max(320,...)`, `state.h=Math.max(240,...)`) below the Electron window's
+   own enforced minimum (`electron/main.js`'s `minWidth:1024, minHeight:640`). At that
+   unreachable-in-the-shipped-build floor, the crown's math (confirmed via the same instrumented
+   coordinates) puts every prong at negative canvas y — fully off the top, invisible. Not
+   reachable through the packaged desktop build's own window-size guard, but worth knowing if
+   `index.html` is ever served outside Electron (a bare browser tab, a future PWA) at a very
+   small size — this is now the tallest boss-unique addition and the only one with a
+   theoretical clip path.
+2. **Pre-existing, unrelated to this diff:** `ashMage` ("Ashen Magus," same Ashen Citadel zone)
+   renders with the plain unclassified red-orange fallback instead of its intended purple caster
+   palette. Root cause: the color cascade's `wraith`/`mage` branch checks `name.includes('mage')`,
+   but the enemy's display name is "Ashen **Magus**," not "mage" — the substring doesn't match —
+   while the separate *silhouette*-selection logic (`isCaster`) correctly falls back to checking
+   `sprite` (`'mage'`) and does draw the right robed shape. This is the exact same `name`-vs-
+   `sprite` split this very pass fixed for Malachar himself, just hitting a different enemy;
+   `renderer2d-v14.js`'s fallback cascade line wasn't touched by this diff. Confirmed live
+   (pixel-sampled: 171 fallback-orange pixels, 0 purple). Not part of §55's boss list — flagged
+   here as a real, live-confirmed trash-mob bug worth its own small follow-up pass, not urgent
+   enough to block anything.
+
 ---
 
 ## 4. Fully-realized template #2 — Arc Bolt (Arcanist base skill)

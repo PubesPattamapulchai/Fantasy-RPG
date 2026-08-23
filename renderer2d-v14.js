@@ -242,7 +242,34 @@
   // shade of the sky biome's pale cyan-blue - see PHASE3_ART_DIRECTION.md §3g for the full hue
   // comparison against the sky/snow ambients, System B's brace color, the generic armored
   // default, and the already-shipped Sun-Eater Wyrm indigo.
-  const BOSS_IDENTITY={'sewer tyrant':{family:'beast',body:'#241c17',accent:'#9fd94a',widen:true,collar:true},'mire hydra':{family:'beast',body:'#16332b',accent:'#5be9ac',heads:true},'forge guardian':{family:'armored',body:'#2f2118',accent:'#ffcf4a',seams:true},'sun-eater wyrm':{family:'beast',body:'#181322',accent:'#6366f1',coil:true},'prism golem':{family:'armored',body:'#1b1f2b',accent:'#ff5fce',prism:true},'icebound knight':{family:'armored',body:'#10151c',accent:'#eef0f1',blade:true},'tempest roc':{family:'bird',body:'#1b1e24',accent:'#a86bb4',wingspan:true,crackle:true}};
+  // `crown` (Malachar, boss #8, the campaign's main antagonist, fought immediately before the
+  // true final boss) is a fifth flavor of the "generic default color" gap, reached via a route
+  // no prior boss hit: isArmored checks BOTH `name` and `sprite`
+  // ('malachar, lord of ash'.includes('guard') is false, but sprite:'guard boss' does contain
+  // 'guard', so isArmored is still true here) - but the separate default-color cascade a few
+  // lines below only ever checks `name`, never `sprite`, so Malachar's own name never trips the
+  // golem/guard/knight steel/cyan-blue branch and he fell all the way through to the plain
+  // unclassified default (body:'#6c3a3d', accent:'#ff765f') - the same generic red-brown/coral
+  // as the pre-fix Tyrant/Wyrm/Roc, reached via the sprite/name split rather than a missing
+  // cascade entry. Worth stating plainly: his own trash-mob neighbor emberGuard ('Ember Guard',
+  // whose `name` DOES contain 'guard') gets the correct steel/cyan-blue, so before this fix the
+  // game's main antagonist rendered as a plainer, less-distinguished silhouette than the mooks
+  // guarding his own hall - arguably the highest-stakes miss of the eight bosses so far,
+  // narratively. The citadel biome's own ambient accent (#ff775f) is a near-duplicate of that
+  // same default fallback accent (#ff765f) - by design, the late-campaign warm/ember escalation
+  // (PHASE3_ART_DIRECTION.md §1.2), so warm isn't the wrong register here the way it would be in
+  // an earlier biome, but that specific warm-red neighborhood sits only ~16 degrees of hue from
+  // System B's `ultimate` telegraph and ~19 degrees from `attack` - too tight to reuse safely as
+  // an ambient identity color. The fix leans into "Lord of Ash" rather than fighting for room in
+  // that crowded warm-red band: a muted warm ash-grey signature (low-saturation, so it clears
+  // every saturated warm color in the vicinity by vividness rather than by hue) paired with a
+  // matching warm-neutral near-black ash body, plus a boss-unique broken-crown silhouette above
+  // the head - a jagged, asymmetric crown with one point visibly snapped short - paying off
+  // "lifts the broken Ember Crown," a direct silhouette payoff no prior boss (or any other
+  // enemy) has ever drawn. See PHASE3_ART_DIRECTION.md §3h for the full five-way System B check,
+  // the citadel-ambient check, and the vertex-clearance math against the armored branch's head
+  // circle.
+  const BOSS_IDENTITY={'sewer tyrant':{family:'beast',body:'#241c17',accent:'#9fd94a',widen:true,collar:true},'mire hydra':{family:'beast',body:'#16332b',accent:'#5be9ac',heads:true},'forge guardian':{family:'armored',body:'#2f2118',accent:'#ffcf4a',seams:true},'sun-eater wyrm':{family:'beast',body:'#181322',accent:'#6366f1',coil:true},'prism golem':{family:'armored',body:'#1b1f2b',accent:'#ff5fce',prism:true},'icebound knight':{family:'armored',body:'#10151c',accent:'#eef0f1',blade:true},'tempest roc':{family:'bird',body:'#1b1e24',accent:'#a86bb4',wingspan:true,crackle:true},'malachar':{body:'#262320',accent:'#a89e93',crown:true}};
   function bossIdentity(name){for(const k in BOSS_IDENTITY)if(name.includes(k))return BOSS_IDENTITY[k];return null;}
 
   function drawEnemy(e,x,y,z,time,action,nowMs=performance.now()){
@@ -355,6 +382,33 @@
         // Crossguard, so the silhouette reads as a held sword rather than a floating shard.
         ctx.strokeStyle='#1b232b';ctx.lineWidth=Math.max(1.5,z*.03);
         ctx.beginPath();ctx.moveTo(gx-z*.09,gy+z*.03);ctx.lineTo(gx+z*.09,gy+z*.03);ctx.stroke();
+        ctx.restore();}
+      if(identity?.crown){ctx.save();
+        // Broken Ember Crown - the direct silhouette payoff for "Malachar lifts the broken
+        // Ember Crown," the boss-unique addition drawn only for Malachar; no other isArmored
+        // enemy (oreGolem/glassSentinel/emberGuard, and every prior armored boss) or any enemy
+        // at all has ever drawn a crown. The band's bottom edge is the closest point of the
+        // whole shape to the head circle (arc(0,-z*.68,z*.20)) - the rect spans y=-z*1.03 (top)
+        // to y=-z*1.00 (bottom, since roundRect's y+h extends downward toward center); at x=0
+        // (directly above center, the closest x on the band to the head) the bottom edge sits
+        // at distance |-1.00-(-.68)|=.32z from the head's own center, .12z clear of the .20z
+        // radius; every prong tip rises even further from center (larger |y+.68|), so once the
+        // band itself is confirmed clear, the whole shape is - the same
+        // discipline the Prism Golem/Icebound Knight fixes used (§3e/§3f). Filled with the
+        // torso's own body gradient so the crown reads as part of the boss (the same idiom the
+        // Sun-Eater Wyrm's coil used, §3d); the jagged top edge and each point get a glowing
+        // accent trace and fleck, reusing the Forge Guardian's seams / Tempest Roc's crackle
+        // screen-blend glow technique rather than a new mechanism - "the crown's broken points
+        // still smolder." The middle point is deliberately shorter and offset (snapped/crooked)
+        // rather than a fifth matching spike - the literal "broken" silhouette read, not just a
+        // generic crown shape.
+        ctx.fillStyle=grad;roundRect(ctx,-z*.28,-z*1.03,z*.56,z*.03,z*.01);ctx.fill();
+        const prongs=[[-.26,-1.14],[-.13,-1.20],[.02,-1.07],[.13,-1.18],[.26,-1.12]];
+        for(const[px,py] of prongs){ctx.beginPath();ctx.moveTo((px-.04)*z,-z*1.03);ctx.lineTo(px*z,py*z);ctx.lineTo((px+.04)*z,-z*1.03);ctx.closePath();ctx.fill();}
+        ctx.save();ctx.globalCompositeOperation='screen';ctx.strokeStyle=rgba(accent,.8);ctx.lineWidth=Math.max(1.5,z*.025);ctx.lineJoin='round';ctx.shadowBlur=10;ctx.shadowColor=accent;
+        ctx.beginPath();for(let i=0;i<prongs.length;i++){const[px,py]=prongs[i];i?ctx.lineTo(px*z,py*z):ctx.moveTo(px*z,py*z);}ctx.stroke();
+        ctx.fillStyle=accent;for(const[px,py] of prongs){ctx.beginPath();ctx.arc(px*z,py*z,z*.018,0,TAU);ctx.fill();}
+        ctx.restore();
         ctx.restore();}}
     ctx.save();ctx.shadowBlur=boss?24:elite?16:10;ctx.shadowColor=accent;ctx.fillStyle=accent;ctx.beginPath();ctx.arc(isBeast?z*.31:0,isBeast?-z*.39:-z*.62,z*.045,0,TAU);ctx.fill();ctx.restore();
     if(!isSlime&&!isBird&&!isBeast){ctx.strokeStyle='#211b22';ctx.lineWidth=z*.07;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-z*.20,-z*.18);ctx.lineTo(-z*(.38+.16*pulse),z*.05);ctx.moveTo(z*.20,-z*.18);ctx.lineTo(z*(.38+.16*pulse),z*.05);ctx.stroke();}
