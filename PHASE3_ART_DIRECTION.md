@@ -197,6 +197,46 @@ unclassified-enemy blob, with only the 1.18× scale and rim ring marking it as a
   Tyrant live, screenshot-confirmed the new silhouette/color/collar, confirmed the bile-green
   phase-transition burst on a real phase change, zero console errors).
 
+### 3b. Boss #2 — Mire Hydra
+
+Unlike the Tyrant, the Mire Hydra (`game.js`, `mireHydra`, Stormfen Marsh shrine, quest stage
+12→13, `sprite: 'beast boss'`) was never a classification miss — `'mire hydra'.includes('hydra')`
+is `true`, so it already fell into the beast (quadruped) silhouette family for free, and the
+existing per-name color rule already gave any `hydra`-named enemy its own green/teal pair
+instead of the generic beast tan/grey. Family shape and base palette were already correct.
+
+The actual gap was narrower but just as real: the boss's own intro line says "Three heads rise
+from the drowned shrine," but the beast silhouette draws exactly one head circle — the same one
+every other beast-family enemy draws, including `mireToad` and `bogWisp` in the very same zone.
+The campaign's second boss didn't read as a hydra at all; it read as an oversized single-headed
+beast.
+
+**Silhouette addition (boss-unique, not shared with `mireToad`/`bogWisp` or any other beast):**
+two extra, smaller head circles plus thin neck strokes, fanned out from a shoulder attachment
+point above the body — one low-left, one higher and more central — positioned so neither overlaps
+the existing head circle or each other. Drawn additively after the existing leg strokes and collar
+check, gated behind `identity?.heads` so it only ever fires for the Mire Hydra; every other
+`isBeast` enemy's draw path (including trash mobs in Stormfen Marsh) is untouched.
+
+**Palette:** the identity entry makes the signature green/teal explicit rather than leaving it to
+the generic name-substring fallback — body darkens to a muckier near-black swamp green
+(`#16332b`, murkier than the plain hydra fallback's `#2d6652`) so the brighter teal accent
+(`#5be9ac`) reads clearly against it, distinct from the family's tan/grey default and from the
+Tyrant's bile-green.
+
+**Implemented and live-verified, 2026-08-23.** `renderer2d-v14.js`'s `BOSS_IDENTITY` table
+(`drawEnemy`, `heads` flag) carries the palette/silhouette spec above; `game.js`'s
+`BOSS_SIGNATURE_COLOR` table (`checkBossPhase`) carries the `#5be9ac` phase-transition burst
+color. See `PC_POLISH_ROADMAP.md`'s Phase 3 §4 for the full verification record — fought the
+Hydra live to a real victory (canvas pixel-sampled the sprite region and both new head
+positions; confirmed both phase-transition bursts fired `{color:'#5be9ac'}` exactly; confirmed
+`mireToad`, a beast-family trash mob on the same map, is unaffected; quest stage advanced 12→13
+cleanly). One honest caveat carried into that record: a clean full-canvas screenshot of "three
+visually separated blobs" wasn't obtainable this session (short-viewport HTML panels covering
+most of the canvas, plus the Stormfen Marsh biome's own background already being dark
+teal/green) — the verification is pixel-sample/event-interception evidence, solid but less
+crisp than the Tyrant's tan-vs-green case.
+
 ---
 
 ## 4. Fully-realized template #2 — Arc Bolt (Arcanist base skill)

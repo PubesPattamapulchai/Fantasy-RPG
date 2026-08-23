@@ -199,7 +199,10 @@
   // isBeast's substring checks despite being a giant rat - see the note in the art-direction
   // doc), `widen` fattens the beast-family torso at the shoulder beyond the generic boss scale,
   // `collar` adds a boss-unique jagged bone/metal collar no trash mob of the same family has.
-  const BOSS_IDENTITY={'sewer tyrant':{family:'beast',body:'#241c17',accent:'#9fd94a',widen:true,collar:true}};
+  // `heads` (Mire Hydra, boss #2) adds two extra smaller head circles + neck strokes branching
+  // off the shoulder so the silhouette actually reads as a hydra instead of a big single-headed
+  // beast identical to every other beast-family enemy in the same zone (mireToad, bogWisp).
+  const BOSS_IDENTITY={'sewer tyrant':{family:'beast',body:'#241c17',accent:'#9fd94a',widen:true,collar:true},'mire hydra':{family:'beast',body:'#16332b',accent:'#5be9ac',heads:true}};
   function bossIdentity(name){for(const k in BOSS_IDENTITY)if(name.includes(k))return BOSS_IDENTITY[k];return null;}
 
   function drawEnemy(e,x,y,z,time,action,nowMs=performance.now()){
@@ -215,6 +218,7 @@
     else if(isBird){ctx.beginPath();ctx.moveTo(-z*.06,-z*.42);ctx.lineTo(-z*.56,-z*(.22+.12*pulse));ctx.lineTo(-z*.22,z*.02);ctx.lineTo(0,-z*.14);ctx.lineTo(z*.22,z*.02);ctx.lineTo(z*.56,-z*(.22+.12*pulse));ctx.lineTo(z*.06,-z*.42);ctx.closePath();ctx.fill();ctx.beginPath();ctx.arc(0,-z*.50,z*.13,0,TAU);ctx.fill();}
     else if(isBeast){const wf=identity?.widen?1.15:1;roundRect(ctx,-z*.38*wf,-z*.32,z*.65*wf,z*.38,z*.13);ctx.fill();ctx.beginPath();ctx.arc(z*.28*wf,-z*.36,z*.17,0,TAU);ctx.fill();ctx.strokeStyle='#231d20';ctx.lineWidth=z*.055;ctx.beginPath();for(const lx of [-.26,-.04,.18]){ctx.moveTo(lx*wf*z,z*.01);ctx.lineTo((lx*wf-.03)*z,z*.28);}ctx.stroke();
       if(identity?.collar){ctx.save();ctx.strokeStyle=rgba(accent,.65);ctx.lineWidth=Math.max(1.5,z*.03);ctx.lineCap='round';const cx=z*.16*wf,cy=-z*.35,spikes=6;ctx.beginPath();for(let i=0;i<spikes;i++){const a=-1.15+i*(2.3/(spikes-1)),bx=cx+Math.cos(a)*z*.20,by=cy+Math.sin(a)*z*.20*.6,tx=cx+Math.cos(a)*z*.33,ty=cy+Math.sin(a)*z*.33*.6;ctx.moveTo(bx,by);ctx.lineTo(tx,ty);}ctx.stroke();ctx.restore();}
+      if(identity?.heads){ctx.save();ctx.fillStyle=grad;ctx.strokeStyle='#231d20';ctx.lineWidth=z*.05;ctx.lineCap='round';const nbx=z*.02*wf,nby=-z*.27,extraHeads=[[-.13*wf,-.33,.125],[.05*wf,-.57,.115]];ctx.beginPath();for(const[hx,hy]of extraHeads){ctx.moveTo(nbx,nby);ctx.lineTo(hx*z,hy*z);}ctx.stroke();for(const[hx,hy,hr]of extraHeads){ctx.beginPath();ctx.arc(hx*z,hy*z,hr*z,0,TAU);ctx.fill();}ctx.restore();}
     }
     else if(isCaster){ctx.beginPath();ctx.moveTo(0,-z*.70);ctx.quadraticCurveTo(-z*.33,-z*.45,-z*.28,z*.14);ctx.lineTo(0,z*.02);ctx.lineTo(z*.28,z*.14);ctx.quadraticCurveTo(z*.33,-z*.45,0,-z*.70);ctx.fill();ctx.beginPath();ctx.arc(0,-z*.64,z*.15,0,TAU);ctx.fill();}
     else {const width=isArmored?z*.64:z*.54;roundRect(ctx,-width*.5,-z*.56,width,z*.68,z*.12);ctx.fill();ctx.beginPath();ctx.arc(0,-z*.68,isArmored?z*.20:z*.18,0,TAU);ctx.fill();if(isArmored){ctx.fillStyle='rgba(205,224,235,.15)';ctx.fillRect(-z*.28,-z*.42,z*.56,z*.10);}}

@@ -37,9 +37,9 @@ specialized agent (playtest, bugfix, feature, release, art-direction, narrative)
 - **Phase 3 — in progress.** Art-direction note written and committed
   (`PHASE3_ART_DIRECTION.md`: palette rules, silhouette language, two fully-realized templates —
   the Sewer Tyrant boss and the Arcanist's Arc Bolt). Combat feedback pass (§52), spell effects
-  pass (§51, all 14 base-kit skills), lighting pass (§47/§49), and the first boss of the boss
-  visual pass (§55, Sewer Tyrant — 7 more remain) all implemented, committed, and
-  **live-verified** (real battles across 5 jobs, boss phase transitions, Moonmere Village +
+  pass (§51, all 14 base-kit skills), lighting pass (§47/§49), and the first two bosses of the
+  boss visual pass (§55, Sewer Tyrant and Mire Hydra — 7 more remain) all implemented, committed,
+  and **live-verified** (real battles across 5 jobs, boss phase transitions, Moonmere Village +
   Frosthollow Village exploration, zero console errors throughout). Full detail: Phase 3 section
   below.
 
@@ -391,16 +391,16 @@ by what's most visible to the player first:
      and cast Arc Bolt as Arcanist (spell-glow projectile). Zero console errors across all of it.
 4. **Boss visual pass (§55)** — unique silhouette/intro/phase-change/death per boss, done one
    boss at a time, playtested immediately after each (ties back into Phase 1's boss-fight
-   testing). **First boss done, 2026-08-12, live-verified — Sewer Tyrant.** 8 more bosses
-   remain — 7 with an entry in `BOSS_RELICS` (`mireHydra`, `forgeGuardian`, `sunWyrm`,
-   `prismGolem`, `iceKnight`, `tempestRoc`, `malachar`) plus one without, `crownDevourer` ("The
-   Crown Devourer", `crownCore` location, quest stage 38→39) — the true final boss, fought
-   *after* Malachar; missed on the first pass through this list since `BOSS_RELICS` doesn't
-   cover it and it's easy to assume Malachar is the last one. `README.md`'s "Nine boss
-   encounters" count is what caught the miscount — worth cross-checking `game.js`'s `ENEMIES`
-   table directly (`boss:true` entries) rather than trusting `BOSS_RELICS` as the boss list next
-   time. Each of these 8 remaining bosses gets
-   its own future session per the roadmap's own "one at a time" sequencing.
+   testing). **First two bosses done — Sewer Tyrant (2026-08-12), Mire Hydra (2026-08-23), both
+   live-verified.** 7 more bosses remain — 6 with an entry in `BOSS_RELICS` (`forgeGuardian`,
+   `sunWyrm`, `prismGolem`, `iceKnight`, `tempestRoc`, `malachar`) plus one without,
+   `crownDevourer` ("The Crown Devourer", `crownCore` location, quest stage 38→39) — the true
+   final boss, fought *after* Malachar; missed on the first pass through this list since
+   `BOSS_RELICS` doesn't cover it and it's easy to assume Malachar is the last one. `README.md`'s
+   "Nine boss encounters" count is what caught the miscount — worth cross-checking `game.js`'s
+   `ENEMIES` table directly (`boss:true` entries) rather than trusting `BOSS_RELICS` as the boss
+   list next time. Each of these 7 remaining bosses gets its own future session per the roadmap's
+   own "one at a time" sequencing.
    - **Corrected a factual error** made in `PHASE3_ART_DIRECTION.md` while planning this pass:
      that doc originally claimed the Sewer Tyrant matched `drawEnemy`'s `isBeast` silhouette
      branch and shared its tan/grey color with common sewer rats. Tracing the actual match logic
@@ -429,6 +429,38 @@ by what's most visible to the player first:
      call and confirmed it fires `{color:'#9fd94a', target:'enemy', type:'phase'}` on a real
      phase-1→2 transition, alongside the game's existing (unrelated, unaffected) blood-splash
      call. Zero console errors across two full battle setups.
+   - **Second boss, 2026-08-23 — Mire Hydra.** Unlike the Tyrant, this boss's silhouette *family*
+     and *base color* were already correct — `'mire hydra'.includes('hydra')` is `true`, so
+     `isBeast` already classified it, and the existing per-name color rule already gave it its
+     own green/teal pair instead of the generic beast tan/grey. The actual gap: the boss's own
+     intro line ("Three heads rise from the drowned shrine!") wasn't reflected in the silhouette
+     at all — it drew the exact same single-head beast shape as `mireToad`/`bogWisp`, the trash
+     mobs in the same zone. **Implementation**: a new `'mire hydra'` entry in `BOSS_IDENTITY`
+     (`renderer2d-v14.js`) with a `heads:true` flag that draws two extra, smaller head circles +
+     neck strokes branching off the shoulder (positioned clear of the existing head and each
+     other), gated so it only ever fires for this one boss — every other beast-family enemy's
+     draw path is untouched. Made the signature palette explicit rather than relying on the
+     generic fallback: a muckier near-black swamp body (`#16332b`) under a brighter teal accent
+     (`#5be9ac`), distinct from both the family default and the Tyrant's bile-green. A matching
+     `BOSS_SIGNATURE_COLOR.mireHydra` entry in `game.js` gives its phase transitions a teal burst.
+     Corrected `PHASE3_ART_DIRECTION.md` with a short write-up (§3b) documenting this, matching
+     the Tyrant's doc-hygiene precedent.
+     **Live-verified**: fought the Hydra live via save-edit fast-travel to a real victory (level
+     15, `hp:212` — confirms boss HP scaling applies). Canvas pixel-sampled the sprite region and
+     both new head positions — main head read a bright green-teal (`rgb(68,147,112)`) distinct
+     from a same-session Mire Toad sample (`rgb(61,38,44)`, warm red), and both new head points
+     read as filled sprite rather than background. Monkey-patched `spawnFx` and confirmed both
+     phase-transition bursts fired `{color:'#5be9ac', target:'enemy', type:'phase'}` at the
+     66%/33% thresholds. Confirmed a same-zone Mire Toad still renders with the plain default
+     palette (no leak). `questStage` advanced 12→13 cleanly, boss relic (`marshCharm`) dropped
+     correctly, zero console errors across the full session. **One honest gap**: a clean
+     full-canvas screenshot of "three visually separated blobs" wasn't obtainable this session —
+     short-viewport HTML panels cover most of the canvas at this environment's sustainable
+     viewport size, and the Stormfen Marsh biome's own background is itself dark teal/green,
+     which limits how cleanly color-sampling alone can separate sprite from background here (a
+     narrower margin than the Tyrant's more contrasting tan-vs-green case). The pixel/event
+     evidence above is solid but not as crisp as the Tyrant's verification; worth a real
+     screenshot check if a future session has a taller usable viewport.
 5. **Environment/biome pass (§44, §45, §46)** — architectural detail, decor density,
    parallax layers per biome. Do the biomes in campaign order so early-game first impressions
    improve first.
@@ -479,29 +511,33 @@ lightweight art doesn't predict where the new particle/lighting work will actual
 
 ## What's left
 
-Everything below is what remains as of 2026-08-12, now that Phase 1, Phase 2, and four of
+Everything below is what remains as of 2026-08-23, now that Phase 1, Phase 2, and four of
 Phase 3's seven sub-passes (art-direction note plus combat feedback, spell effects, and
-lighting) are done, plus the first of 8 bosses in the fifth sub-pass (boss visuals).
+lighting) are done, plus 2 of 9 bosses in the fifth sub-pass (boss visuals).
 
-**Housekeeping — done.** Phase 1 + Phase 2 changes are committed (`e320a37`). Every Phase 3
-change made this session — the art-direction note, combat feedback pass, spell effects pass,
-lighting pass, and the Sewer Tyrant boss visual — is committed; see `git log` for the
-commit-by-commit trail (each phase/sub-pass landed as its own commit with a detailed message).
+**Housekeeping — uncommitted.** Phase 1 + Phase 2 changes are committed (`e320a37`); the
+2026-08-12 Phase 3 work (art-direction note, combat feedback, spell effects, lighting, Sewer
+Tyrant boss visual) is committed — see `git log` for the commit-by-commit trail. **The Mire
+Hydra boss visual pass (this session, 2026-08-23) is implemented and live-verified but not yet
+committed** (`renderer2d-v14.js`, `game.js`, `PHASE3_ART_DIRECTION.md`) — ask before committing,
+per this pipeline's own etiquette.
 
 **Phase 3 — Graphics & visual overhaul. In progress, roughly half-through the 7-part
 sequence.**
-- Done and live-verified this session: art-direction note (`PHASE3_ART_DIRECTION.md`), combat
-  feedback pass (§52), spell effects pass (§51, all 14 base-kit skills), lighting pass
-  (§47/§49), and boss visual pass (§55) started — Sewer Tyrant done, 8 bosses remaining (see the
+- Done and live-verified: art-direction note (`PHASE3_ART_DIRECTION.md`), combat feedback pass
+  (§52), spell effects pass (§51, all 14 base-kit skills), lighting pass (§47/§49), and boss
+  visual pass (§55) — 2 of 9 bosses done (Sewer Tyrant, Mire Hydra), 7 remaining (see the
   Phase 3 §4 note above — `crownDevourer` doesn't have a `BOSS_RELICS` entry, so it's easy to
-  undercount this list at 7 if you only check that table).
-- **Immediate next step, same sub-pass:** the remaining 8 bosses for §55, one at a time per the
-  roadmap's own sequencing — `mireHydra`, `forgeGuardian`, `sunWyrm`, `prismGolem`, `iceKnight`,
-  `tempestRoc`, `malachar`, and `crownDevourer` (the true final boss, fought after Malachar).
-  Each needs its own `BOSS_IDENTITY` entry in `renderer2d-v14.js` and `BOSS_SIGNATURE_COLOR`
-  entry in `game.js` (the pattern is now
-  established and reusable), plus its own live playtest before being called done — don't batch
-  multiple bosses into one unverified pass.
+  undercount this list if you only check that table).
+- **Immediate next step, same sub-pass:** the remaining 7 bosses for §55, one at a time per the
+  roadmap's own sequencing — `forgeGuardian`, `sunWyrm`, `prismGolem`, `iceKnight`, `tempestRoc`,
+  `malachar`, and `crownDevourer` (the true final boss, fought after Malachar). Each needs its
+  own `BOSS_IDENTITY` entry in `renderer2d-v14.js` and `BOSS_SIGNATURE_COLOR` entry in `game.js`
+  (the pattern is now established and reusable across two different kinds of gap — a
+  misclassified silhouette for the Tyrant, a missing defining-trait silhouette for the Hydra —
+  so check each remaining boss's actual `drawEnemy` match logic and lore/intro text before
+  assuming which kind of gap it has), plus its own live playtest before being called done —
+  don't batch multiple bosses into one unverified pass.
 - **Not started:** environment/biome pass (§44–46), character/enemy readability pass (§54),
   UI/typography/icon pass (§42 UI bullet, §58) — per the roadmap's own ordering (biome →
   readability → UI, UI deliberately last).
