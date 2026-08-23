@@ -237,6 +237,81 @@ most of the canvas, plus the Stormfen Marsh biome's own background already being
 teal/green) — the verification is pixel-sample/event-interception evidence, solid but less
 crisp than the Tyrant's tan-vs-green case.
 
+### 3c. Boss #3 — Forge Guardian
+
+A third, distinct flavor of gap from the first two bosses. The Tyrant (§3) was misclassified
+into the wrong silhouette family entirely; the Hydra (§3b) was correctly classified but missing
+its defining visual trait. The Forge Guardian (`game.js`, `forgeGuardian`, Royal Star Mines,
+quest stage 16→17, `sprite: 'golem boss'`) has neither problem — `'forge guardian'.includes('guard')`
+is `true`, so it already fell into the armored (blocky, visor-band) silhouette family correctly.
+The actual gap: it also matched the exact same default-color branch every other armored enemy in
+the game gets (`name.includes('golem')||name.includes('guard')||name.includes('knight')` →
+steel/cyan-blue `body:'#545e68', accent:'#91cfee'`), including `oreGolem`, the trash mob standing
+in the very same mine. Correct classification, zero differentiation — the game's third boss
+rendered as a slightly bigger version of the mook next to it, exactly the gap §2's boss-tier rule
+("a signature accent color distinct from the family default... a *unique*, boss-specific
+silhouette addition not shared with any trash mob of the same family") is written for.
+
+**Silhouette addition (boss-unique, not shared with `oreGolem`/`glassSentinel`/`emberGuard`):**
+glowing forge-seam cracks running down the blocky torso — jagged lines evoking magma veins in
+cooling stone/iron, with small ember-fleck glow dots at the crack tips — drawn additively inside
+the existing humanoid/armored `else` branch of `drawEnemy`, after the body fill, head circle, and
+visor rect it already draws, gated behind `identity?.seams` so it only ever fires for the Forge
+Guardian. The flecks are static silhouette detail (small filled circles with a glow), not a
+second particle mechanism — `burst()` remains the only place actual particles spawn, per
+guardrail #4.
+
+**Palette:** body darkens to a sooty rust-charcoal (`#2f2118`, cooled/blackened forge metal with
+a warm undertone) so the accent reads clearly against it — distinct from the shared armored
+family's steel/cyan-blue (`#545e68`/`#91cfee`) and from both prior bosses' near-black body tones
+(Tyrant's greasy sewer brown `#241c17`, Hydra's swamp green `#16332b`). Accent is a bright
+amber-gold spark color, `#ffcf4a` — "ancient forge guardian, storm of sparks" called for
+molten/ember-forge rather than a literal fire red, and red was unavailable anyway (see the
+collision check below).
+
+**System B collision check (explicit, per §1.1):** the boss's ambient identity glow (eye-glow,
+seam-crack glow, rim ring) must never visually fuse with the intent-telegraph ring that flashes
+over it a beat before it acts. Checked `#ffcf4a` against all five telegraph colors:
+- `attack` `#e9a56a` (hue ≈28°, muted orange-tan) vs. `#ffcf4a` (hue ≈44°, saturated gold-yellow)
+  — close enough in hue family to double-check, but distinguishable: the telegraph orange is a
+  dusty mid-tone, the boss accent is a brighter, more saturated yellow-gold. Reads as "molten
+  gold spark," not "attack ring," at a glance.
+- `ultimate` `#ff4057` (red, hue ≈355°) — far from `#ffcf4a`, no collision.
+- `hex` `#b877ff` (purple, hue ≈270°) — far from `#ffcf4a`, no collision.
+- `mend` `#72dc99` (green, hue ≈150°) — far from `#ffcf4a`, no collision.
+- `brace` `#7dc8ff` (blue, hue ≈205°) — far from `#ffcf4a`, no collision.
+
+The only real judgment call is `attack`'s orange, and the hue gap plus the saturation/lightness
+difference (dusty tan vs. bright gold) was judged sufficient — the same kind of family-adjacent-
+but-distinguishable call the Tyrant's bile-green (`#9fd94a`, hue ≈83°) already makes against
+`mend`'s green (`#72dc99`, hue ≈150°): both pairs share a color family at a distance, not a
+literal color match.
+
+**Regression check:** `identity` in `drawEnemy` is only ever non-null when `e.boss` is true *and*
+the enemy's name matches a `BOSS_IDENTITY` key by substring — confirmed by reading `bossIdentity()`
+and its call site (`const identity=boss?bossIdentity(name):null;`). `oreGolem`, `glassSentinel`,
+and `emberGuard` are not `boss:true`, so `identity` is `null` for all three and the new
+`identity?.seams` block never executes for them — their draw path is byte-for-byte unaffected.
+`prismGolem`, `iceKnight`, and `malachar` *are* `boss:true` and armored-family, but none of their
+names match the `'forge guardian'` key in `BOSS_IDENTITY`, so `bossIdentity()` returns `null` for
+them too (they're future boss passes, untouched this session, per the roadmap's one-boss-at-a-time
+sequencing).
+
+**Implemented and live-verified, 2026-08-23.** `renderer2d-v14.js`'s `BOSS_IDENTITY` table
+(`drawEnemy`, `seams` flag) carries the palette/silhouette spec above; `game.js`'s
+`BOSS_SIGNATURE_COLOR` table (`checkBossPhase`) carries the `#ffcf4a` phase-transition burst
+color. See `PC_POLISH_ROADMAP.md`'s Phase 3 §4 for the full verification record — fought the
+Guardian live to a real victory; full-canvas color-histogram sampling showed 0 gold-accent
+(`#ffcf4a`) pixels with only `oreGolem`s on screen and 335 such pixels with the Guardian present,
+confirming the seam/ember-fleck glow is uniquely the Guardian's; both phase-transition bursts
+fired the correct `#ffcf4a` color at the correct HP thresholds; `oreGolem` (including an
+`IRONCLAD` elite variant encountered en route) rendered unaffected throughout; quest stage
+advanced 16→17 and the `ironSignet` relic dropped correctly; zero console errors. Same honest
+caveat as the Hydra: a clean full-canvas *screenshot* of the silhouette itself wasn't obtainable
+at this session's viewport size (DOM combat panels cover most of the canvas) — verification
+relied on canvas pixel/histogram sampling and event interception rather than an eyeballed
+screenshot.
+
 ---
 
 ## 4. Fully-realized template #2 — Arc Bolt (Arcanist base skill)

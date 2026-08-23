@@ -202,7 +202,11 @@
   // `heads` (Mire Hydra, boss #2) adds two extra smaller head circles + neck strokes branching
   // off the shoulder so the silhouette actually reads as a hydra instead of a big single-headed
   // beast identical to every other beast-family enemy in the same zone (mireToad, bogWisp).
-  const BOSS_IDENTITY={'sewer tyrant':{family:'beast',body:'#241c17',accent:'#9fd94a',widen:true,collar:true},'mire hydra':{family:'beast',body:'#16332b',accent:'#5be9ac',heads:true}};
+  // `seams` (Forge Guardian, boss #3) adds glowing forge-seam cracks across the blocky armored
+  // torso, gated the same way - this boss wasn't misclassified (it already matches isArmored)
+  // and wasn't missing a family shape, it just shared its oreGolem neighbor's exact silhouette
+  // and steel/cyan-blue color with zero differentiation; see PHASE3_ART_DIRECTION.md §3c.
+  const BOSS_IDENTITY={'sewer tyrant':{family:'beast',body:'#241c17',accent:'#9fd94a',widen:true,collar:true},'mire hydra':{family:'beast',body:'#16332b',accent:'#5be9ac',heads:true},'forge guardian':{family:'armored',body:'#2f2118',accent:'#ffcf4a',seams:true}};
   function bossIdentity(name){for(const k in BOSS_IDENTITY)if(name.includes(k))return BOSS_IDENTITY[k];return null;}
 
   function drawEnemy(e,x,y,z,time,action,nowMs=performance.now()){
@@ -221,7 +225,20 @@
       if(identity?.heads){ctx.save();ctx.fillStyle=grad;ctx.strokeStyle='#231d20';ctx.lineWidth=z*.05;ctx.lineCap='round';const nbx=z*.02*wf,nby=-z*.27,extraHeads=[[-.13*wf,-.33,.125],[.05*wf,-.57,.115]];ctx.beginPath();for(const[hx,hy]of extraHeads){ctx.moveTo(nbx,nby);ctx.lineTo(hx*z,hy*z);}ctx.stroke();for(const[hx,hy,hr]of extraHeads){ctx.beginPath();ctx.arc(hx*z,hy*z,hr*z,0,TAU);ctx.fill();}ctx.restore();}
     }
     else if(isCaster){ctx.beginPath();ctx.moveTo(0,-z*.70);ctx.quadraticCurveTo(-z*.33,-z*.45,-z*.28,z*.14);ctx.lineTo(0,z*.02);ctx.lineTo(z*.28,z*.14);ctx.quadraticCurveTo(z*.33,-z*.45,0,-z*.70);ctx.fill();ctx.beginPath();ctx.arc(0,-z*.64,z*.15,0,TAU);ctx.fill();}
-    else {const width=isArmored?z*.64:z*.54;roundRect(ctx,-width*.5,-z*.56,width,z*.68,z*.12);ctx.fill();ctx.beginPath();ctx.arc(0,-z*.68,isArmored?z*.20:z*.18,0,TAU);ctx.fill();if(isArmored){ctx.fillStyle='rgba(205,224,235,.15)';ctx.fillRect(-z*.28,-z*.42,z*.56,z*.10);}}
+    else {const width=isArmored?z*.64:z*.54;roundRect(ctx,-width*.5,-z*.56,width,z*.68,z*.12);ctx.fill();ctx.beginPath();ctx.arc(0,-z*.68,isArmored?z*.20:z*.18,0,TAU);ctx.fill();if(isArmored){ctx.fillStyle='rgba(205,224,235,.15)';ctx.fillRect(-z*.28,-z*.42,z*.56,z*.10);}
+      if(identity?.seams){ctx.save();ctx.globalCompositeOperation='screen';ctx.strokeStyle=rgba(accent,.85);ctx.lineWidth=Math.max(1.5,z*.032);ctx.lineCap='round';ctx.shadowBlur=12;ctx.shadowColor=accent;
+        // Jagged glowing forge-seam cracks running down the blocky torso - like magma veins in
+        // cooling stone/iron - the boss-unique addition no other isArmored enemy (oreGolem
+        // included) ever draws, gated behind this boss's own identity flag only.
+        ctx.beginPath();ctx.moveTo(-z*.18,-z*.50);ctx.lineTo(-z*.09,-z*.30);ctx.lineTo(-z*.16,-z*.12);ctx.lineTo(-z*.06,z*.04);
+        ctx.moveTo(z*.02,-z*.54);ctx.lineTo(z*.10,-z*.32);ctx.lineTo(z*.01,-z*.14);ctx.lineTo(z*.09,z*.06);
+        ctx.moveTo(z*.22,-z*.46);ctx.lineTo(z*.14,-z*.26);ctx.lineTo(z*.20,-z*.06);
+        ctx.stroke();
+        // Ember flecks at the seam tips - small spark-glow dots, not particles, so this stays a
+        // static silhouette addition rather than a second particle-spawn mechanism (burst() is
+        // still the only place particles get spawned).
+        ctx.fillStyle=accent;for(const[fx,fy] of [[-.06,.04],[.09,.06],[.20,-.06]]){ctx.beginPath();ctx.arc(fx*z,fy*z,z*.02,0,TAU);ctx.fill();}
+        ctx.restore();}}
     ctx.save();ctx.shadowBlur=boss?24:elite?16:10;ctx.shadowColor=accent;ctx.fillStyle=accent;ctx.beginPath();ctx.arc(isBeast?z*.31:0,isBeast?-z*.39:-z*.62,z*.045,0,TAU);ctx.fill();ctx.restore();
     if(!isSlime&&!isBird&&!isBeast){ctx.strokeStyle='#211b22';ctx.lineWidth=z*.07;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-z*.20,-z*.18);ctx.lineTo(-z*(.38+.16*pulse),z*.05);ctx.moveTo(z*.20,-z*.18);ctx.lineTo(z*(.38+.16*pulse),z*.05);ctx.stroke();}
     if(boss||elite){ctx.strokeStyle=rgba(accent,boss?.58:.35);ctx.lineWidth=boss?3:2;ctx.beginPath();ctx.ellipse(0,z*.18,z*(boss?.52:.40),z*.12,0,0,TAU);ctx.stroke();}ctx.restore();

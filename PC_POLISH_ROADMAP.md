@@ -37,8 +37,8 @@ specialized agent (playtest, bugfix, feature, release, art-direction, narrative)
 - **Phase 3 — in progress.** Art-direction note written and committed
   (`PHASE3_ART_DIRECTION.md`: palette rules, silhouette language, two fully-realized templates —
   the Sewer Tyrant boss and the Arcanist's Arc Bolt). Combat feedback pass (§52), spell effects
-  pass (§51, all 14 base-kit skills), lighting pass (§47/§49), and the first two bosses of the
-  boss visual pass (§55, Sewer Tyrant and Mire Hydra — 7 more remain) all implemented, committed,
+  pass (§51, all 14 base-kit skills), lighting pass (§47/§49), and the first three bosses of the
+  boss visual pass (§55, Sewer Tyrant, Mire Hydra, Forge Guardian — 6 more remain) all implemented, committed,
   and **live-verified** (real battles across 5 jobs, boss phase transitions, Moonmere Village +
   Frosthollow Village exploration, zero console errors throughout). Full detail: Phase 3 section
   below.
@@ -391,16 +391,31 @@ by what's most visible to the player first:
      and cast Arc Bolt as Arcanist (spell-glow projectile). Zero console errors across all of it.
 4. **Boss visual pass (§55)** — unique silhouette/intro/phase-change/death per boss, done one
    boss at a time, playtested immediately after each (ties back into Phase 1's boss-fight
-   testing). **First two bosses done — Sewer Tyrant (2026-08-12), Mire Hydra (2026-08-23), both
-   live-verified.** 7 more bosses remain — 6 with an entry in `BOSS_RELICS` (`forgeGuardian`,
-   `sunWyrm`, `prismGolem`, `iceKnight`, `tempestRoc`, `malachar`) plus one without,
-   `crownDevourer` ("The Crown Devourer", `crownCore` location, quest stage 38→39) — the true
-   final boss, fought *after* Malachar; missed on the first pass through this list since
+   testing). **First three bosses done — Sewer Tyrant (2026-08-12), Mire Hydra, Forge Guardian
+   (both 2026-08-23), all live-verified.** 6 more bosses remain — 5 with an entry in
+   `BOSS_RELICS` (`sunWyrm`, `prismGolem`, `iceKnight`, `tempestRoc`, `malachar`) plus one
+   without, `crownDevourer` ("The Crown Devourer", `crownCore` location, quest stage 38→39) — the
+   true final boss, fought *after* Malachar; missed on the first pass through this list since
    `BOSS_RELICS` doesn't cover it and it's easy to assume Malachar is the last one. `README.md`'s
    "Nine boss encounters" count is what caught the miscount — worth cross-checking `game.js`'s
    `ENEMIES` table directly (`boss:true` entries) rather than trusting `BOSS_RELICS` as the boss
-   list next time. Each of these 7 remaining bosses gets its own future session per the roadmap's
+   list next time. Each of these 6 remaining bosses gets its own future session per the roadmap's
    own "one at a time" sequencing.
+   - **Three distinct gap flavors identified so far, worth checking for on each remaining boss**:
+     (a) misclassified into the wrong silhouette family entirely (Sewer Tyrant — fell through to
+     the generic unclassified blob), (b) correctly classified but missing its own defining visual
+     trait (Mire Hydra — single head despite being a three-headed hydra by lore), (c) correctly
+     classified *and* correctly colored by the generic per-name rule, but sharing that generic
+     color/silhouette with zero differentiation from its own zone's trash mobs (Forge Guardian —
+     identical to `oreGolem`). Don't assume a boss has gap (a) just because that was the first one
+     found; check each boss's actual `drawEnemy` match logic before designing its fix. A quick
+     grep pass already shows `sunWyrm` and `tempestRoc` both hit a fourth flavor — correctly
+     classified into their silhouette family, but *not* matched by any of the default per-name
+     color rules at all, so they render in the plain fallback red-brown/coral, identical to an
+     unclassified generic enemy; `malachar` and `crownDevourer` hit the same fourth flavor too
+     (both match their family via `sprite`, not `name`, and the color-assignment rule only checks
+     `name`) — worth confirming this by direct trace when each of those bosses' turn comes up
+     rather than re-deriving it that session, but not yet independently live-confirmed.
    - **Corrected a factual error** made in `PHASE3_ART_DIRECTION.md` while planning this pass:
      that doc originally claimed the Sewer Tyrant matched `drawEnemy`'s `isBeast` silhouette
      branch and shared its tan/grey color with common sewer rats. Tracing the actual match logic
@@ -461,6 +476,33 @@ by what's most visible to the player first:
      narrower margin than the Tyrant's more contrasting tan-vs-green case). The pixel/event
      evidence above is solid but not as crisp as the Tyrant's verification; worth a real
      screenshot check if a future session has a taller usable viewport.
+   - **Third boss, 2026-08-23 — Forge Guardian.** A third distinct gap flavor: this boss was
+     neither misclassified (Tyrant) nor missing a defining trait (Hydra) — it correctly matched
+     `isArmored` and the generic golem/guard/knight color rule, but that's the *exact same*
+     silhouette and steel/cyan-blue color its own trash-mob neighbor `oreGolem` gets in the same
+     Royal Star Mines zone. Zero differentiation. **Implementation**: a new `'forge guardian'`
+     entry in `BOSS_IDENTITY` with a `seams:true` flag drawing three glowing jagged crack-line
+     strokes (screen-blended, glowing) down the blocky torso plus small ember-fleck dots at the
+     tips — additive to the existing armored-branch drawing, gated to this boss only. Signature
+     palette: sooty rust-charcoal body (`#2f2118`) under a bright amber-gold accent (`#ffcf4a`),
+     explicitly checked against all five System B intent-telegraph colors (closest is `attack`'s
+     `#e9a56a`, judged distinguishable by hue gap + saturation/lightness — dusty tan telegraph vs.
+     bright saturated gold ambient glow). Matching `BOSS_SIGNATURE_COLOR.forgeGuardian` entry for
+     its phase-transition burst. Write-up in `PHASE3_ART_DIRECTION.md` §3c.
+     **Live-verified**: fought the Guardian live via save-edit fast-travel to a real victory.
+     Full-canvas color-histogram sampling (more reliable here than screenshots) found 0 pixels of
+     the `#ffcf4a` accent color with only `oreGolem`s on screen, and 335 such pixels once the
+     Guardian was in battle — direct confirmation the seam glow is uniquely the Guardian's, not
+     leaking onto its trash-mob neighbor. Monkey-patched `spawnFx` and confirmed both
+     phase-transition bursts fired `{color:'#ffcf4a'}` at exactly the 66%/33% HP thresholds
+     (verified via `snapshot().battleEnemy` HP tracking through a controlled-damage fight). An
+     `oreGolem` and an `IRONCLAD oreGolem` elite variant encountered en route both rendered with
+     their original steel/cyan look, no seam glow. `questStage` advanced 16→17, `ironSignet`
+     relic dropped correctly, zero console errors across the full session (multiple fresh-reload
+     checks). Same honest gap as the Hydra: no clean full-canvas screenshot of the silhouette
+     itself was obtainable at this session's viewport size (DOM battle panels cover most of the
+     canvas) — this session's `resize_window` calls didn't actually change the rendered layout
+     past ~700px tall, consistent with the environment limitation already on record.
 5. **Environment/biome pass (§44, §45, §46)** — architectural detail, decor density,
    parallax layers per biome. Do the biomes in campaign order so early-game first impressions
    improve first.
@@ -526,18 +568,21 @@ per this pipeline's own etiquette.
 sequence.**
 - Done and live-verified: art-direction note (`PHASE3_ART_DIRECTION.md`), combat feedback pass
   (§52), spell effects pass (§51, all 14 base-kit skills), lighting pass (§47/§49), and boss
-  visual pass (§55) — 2 of 9 bosses done (Sewer Tyrant, Mire Hydra), 7 remaining (see the
-  Phase 3 §4 note above — `crownDevourer` doesn't have a `BOSS_RELICS` entry, so it's easy to
-  undercount this list if you only check that table).
-- **Immediate next step, same sub-pass:** the remaining 7 bosses for §55, one at a time per the
-  roadmap's own sequencing — `forgeGuardian`, `sunWyrm`, `prismGolem`, `iceKnight`, `tempestRoc`,
-  `malachar`, and `crownDevourer` (the true final boss, fought after Malachar). Each needs its
-  own `BOSS_IDENTITY` entry in `renderer2d-v14.js` and `BOSS_SIGNATURE_COLOR` entry in `game.js`
-  (the pattern is now established and reusable across two different kinds of gap — a
-  misclassified silhouette for the Tyrant, a missing defining-trait silhouette for the Hydra —
-  so check each remaining boss's actual `drawEnemy` match logic and lore/intro text before
-  assuming which kind of gap it has), plus its own live playtest before being called done —
-  don't batch multiple bosses into one unverified pass.
+  visual pass (§55) — 3 of 9 bosses done (Sewer Tyrant, Mire Hydra, Forge Guardian), 6 remaining
+  (see the Phase 3 §4 note above — `crownDevourer` doesn't have a `BOSS_RELICS` entry, so it's
+  easy to undercount this list if you only check that table).
+- **Immediate next step, same sub-pass:** the remaining 6 bosses for §55, one at a time per the
+  roadmap's own sequencing — `sunWyrm`, `prismGolem`, `iceKnight`, `tempestRoc`, `malachar`, and
+  `crownDevourer` (the true final boss, fought after Malachar). Each needs its own
+  `BOSS_IDENTITY` entry in `renderer2d-v14.js` and `BOSS_SIGNATURE_COLOR` entry in `game.js` (the
+  pattern is now established and reusable across three different kinds of gap seen so far —
+  misclassified silhouette (Tyrant), missing defining-trait silhouette (Hydra), correctly
+  classified/colored but zero differentiation from trash mobs (Forge Guardian) — plus a fourth,
+  not yet independently confirmed live: a quick grep pass shows `sunWyrm`/`tempestRoc`/`malachar`/
+  `crownDevourer` all fall through every default per-name color rule entirely, rendering in the
+  plain fallback red-brown/coral. Check each remaining boss's actual `drawEnemy` match logic and
+  lore/intro text before assuming which kind of gap it has), plus its own live playtest before
+  being called done — don't batch multiple bosses into one unverified pass.
 - **Not started:** environment/biome pass (§44–46), character/enemy readability pass (§54),
   UI/typography/icon pass (§42 UI bullet, §58) — per the roadmap's own ordering (biome →
   readability → UI, UI deliberately last).
