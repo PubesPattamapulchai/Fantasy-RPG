@@ -87,7 +87,7 @@
   // in sync with renderer2d-v14.js's BOSS_IDENTITY (same color, two different draw contexts -
   // this one's the burst tint, that one's the silhouette). One entry per boss as they each get
   // done - see PHASE3_ART_DIRECTION.md's Sewer Tyrant template for the first one.
-  const BOSS_SIGNATURE_COLOR={sewerTyrant:'#9fd94a',mireHydra:'#5be9ac',forgeGuardian:'#ffcf4a',sunWyrm:'#6366f1',prismGolem:'#ff5fce',iceKnight:'#eef0f1'};
+  const BOSS_SIGNATURE_COLOR={sewerTyrant:'#9fd94a',mireHydra:'#5be9ac',forgeGuardian:'#ffcf4a',sunWyrm:'#6366f1',prismGolem:'#ff5fce',iceKnight:'#eef0f1',tempestRoc:'#a86bb4'};
   const ROAD_CHOICE_EVENTS=[
     {title:'THE FALLEN WAGON',text:'A merchant wagon has slipped into a ditch while something howls beyond the hedges.',approaches:[
       {label:'LIFT THE FRAME',ability:'str',dc:12,success:'You wrench the wagon free before the axle snaps.',fail:'The wagon shifts and crushes your shoulder against the bank.',reward:{gold:38,renown:1},harm:.08},

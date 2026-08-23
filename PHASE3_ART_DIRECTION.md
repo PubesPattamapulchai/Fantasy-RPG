@@ -659,6 +659,132 @@ up front (rather than caught by playtesting, as happened with the Prism Golem) h
 
 ---
 
+### 3g. Boss #7 — Tempest Roc
+
+A seventh boss, and the same gap flavor as the Sun-Eater Wyrm (§3d), not the three armored bosses'.
+The Tempest Roc (`game.js`, `tempestRoc`, Sky Ruins, `sky` biome, quest stage 32→33, `sprite: 'bird
+boss'`) is fought alongside trash mob `starHarpy` in the same zone.
+
+**The gap — color, not silhouette, and not unique to the boss this time.**
+`'tempest roc'.includes('roc')` is `true`, so `isBird` classification was never the problem — it
+already fell into the wing-chevron silhouette family correctly. But `'tempest roc'` matches none of
+`drawEnemy`'s color-cascade substrings (`beast`/`wolf`/contiguous `rat`/`wraith`/`mage`/`golem`/
+`guard`/`knight`/`hydra`), so it fell all the way through to the plain unclassified-enemy default
+(`body:'#6c3a3d', accent:'#ff765f'`) — the same generic red-brown/coral the Sewer Tyrant and
+Sun-Eater Wyrm used to render with before their own fixes. Worth flagging explicitly: `starHarpy`
+(`'star harpy'` also matches none of those substrings) falls through to that *exact same* default,
+for the identical reason — right now the boss and its own zone's trash mob are accidentally
+identical, the same way the Wyrm and its neighbors briefly were. This pass only touches the boss's
+own `BOSS_IDENTITY` entry, per the roadmap's one-boss-at-a-time sequencing; `starHarpy` is untouched
+and stays on the shared default (not a regression — it was already there).
+
+**System C / generic-default / System B / prior-signature check — the full multi-way hue
+comparison, done before reaching for "stormy blue."** "Tempest" and "blots out the stars" both
+gesture at sky/storm blue, which is exactly the trap the Icebound Knight's write-up (§3f) already
+hit once for ice. Before picking anything, the actual hex values already in orbit around this boss:
+
+| Color | Hex | Hue | Where it's used |
+|---|---|---|---|
+| `sky` biome ambient `accent` | `#bee4ff` | ≈205° | This zone's own environment tint (System C) |
+| `snow` biome ambient `accent` | `#9deaff` | ≈193° | Neighboring biome's ambient (already flagged in §3f) |
+| Generic armored default `accent` | `#91cfee` | ≈200° | Every unclassified golem/guard/knight |
+| System B `brace` telegraph | `#7dc8ff` | ≈205° | The pulsing defend-intent ring, any enemy, any zone |
+| Sun-Eater Wyrm signature (shipped, §3d) | `#6366f1` | ≈239° | This boss's own indigo, already spoken for |
+
+The sky biome's own ambient accent lands at ≈205° — inside the exact same 193°–205° cyan/blue band
+the Icebound Knight write-up already identified as crowded, and dead-on the same hue as System B's
+`brace` ring to within rounding. Reaching for "stormy blue" here would repeat the Knight's original
+mistake, not solve a new problem, and it would still be color-adjacent to the already-shipped
+Wyrm's indigo signature (239°) besides.
+
+**The chosen direction: unlike the Knight, this isn't a case where the "honest" color is trapped in
+the crowded band — storm/tempest doesn't have one single hue the way ice does, so the fix is to
+pick a different point on the wheel entirely, not to abandon hue for saturation.** Thunderhead
+purple — the bruised, violet-grey cast real storm clouds take on before a strike — is genre-standard
+for "tempest" without being a compromise away from some blue the boss was owed. Landing point:
+
+- **Signature/accent — corrected to `#a86bb4` after a real miss was caught before this reached
+  playtesting.** The first draft picked `#a855f7` (hue ≈271°, ≈91% saturation) and checked it
+  against the sky/snow ambients, the generic armored default, `brace`, the Sun-Eater Wyrm's
+  indigo, `attack`, `ultimate`, and `mend` — but never against `hex` (`#b877ff`, hue ≈269°, 100%
+  saturation), the one System B color this pick actually landed on top of: **2° of hue apart and
+  both fully-saturated violets**, functionally the same color to a player, on the exact telegraph
+  ring §1.1 explicitly says a boss's ambient identity glow must never be confused with. This is
+  precisely the class of mistake the doc's own rule exists to prevent, caught by re-deriving every
+  System B distance directly (including `hex`, which the first draft's table omitted entirely)
+  before this boss was live-verified or committed, not after. Corrected to `#a86bb4`: R168/G107/
+  B180, hue ≈290°, saturation ≈33%. This clears `hex` two ways at once rather than relying on hue
+  alone — 21° of hue *and* a categorical saturation drop (33% vs. `hex`'s 100%, a muted "thunderhead"
+  dusty violet-orchid instead of a vivid one), the same "differ in vividness, not just hue" strategy
+  the Forge Guardian's write-up (§3c) used against `attack`, applied here to a tighter starting gap.
+  Re-checked the full distance table with the corrected color: sky ambient (205°) ≈85° apart, snow
+  ambient (193°) ≈97°, generic armored default (200°) ≈90°, `brace` (205°) ≈85°, Sun-Eater Wyrm's
+  indigo (239°) ≈51°, Prism Golem's magenta (`#ff5fce`, ≈318°) ≈28°, `attack` (`#e9a56a`, ≈28°)
+  ≈98°, `ultimate` (`#ff4057`, ≈353°) ≈63°, `mend` (`#72dc99`, ≈142°) ≈148° — every margin
+  comfortable, the tightest (`hex` at 21°/33%-sat, Golem at 28°) still wider or better-differentiated
+  than the Forge Guardian's own accepted 16° minimum.
+- **Body — `#1b1e24`.** A near-neutral storm-cloud charcoal (R27/G30/B36, hue ≈220° but only ~14%
+  saturation) — deliberately *grey*, not hue-tinted, unlike the Sun-Eater Wyrm's own near-black body
+  (`#181322`, a desaturated purple-black very close in the dark to this boss's violet accent). Storm
+  clouds read as grey even when the lightning inside them is colored; keeping the body neutral avoids
+  the accent's violet bleeding into the base silhouette and reads more "vast dark shape" than "another
+  dark-purple body," which also keeps this boss visually distinct from the Wyrm at the silhouette's
+  base tone, not just at the signature dot.
+
+**Silhouette — widened wingspan + lightning-crackle.** Two additive changes, gated behind two new
+flags (`wingspan`, `crackle`) on this boss's `BOSS_IDENTITY` entry only, both inside the existing
+`isBird` branch (`renderer2d-v14.js`, `drawEnemy`) — no restructuring of the branch itself:
+- `wingspan` multiplies only the two outermost wing-chevron vertices (the wingtip x-coordinates,
+  `±z*.56`) by `1.28`, leaving every other vertex — the notch, the shoulder points, the head circle —
+  untouched. This is the `isBird` equivalent of the beast family's own `widen` idiom (Sewer Tyrant,
+  §3): "boss is bigger in one specific dimension," not uniformly rescaled. For a `wf=1` default
+  (no `wingspan` flag, i.e. every non-Tempest-Roc bird enemy) the multiplication is a no-op —
+  `z*.56*1 === z*.56` — so the polygon is numerically identical to the pre-existing code for
+  anyone who isn't this boss.
+- `crackle` adds jagged lightning-bolt strokes off both (possibly widened) wingtips, reusing the
+  Forge Guardian's `seams` technique verbatim (accent-colored stroke, `globalCompositeOperation=
+  'screen'`, `shadowBlur`/`shadowColor=accent`) rather than inventing a second glowing-line
+  mechanism — this is the direct silhouette payoff for "Tempest," the same way `seams` paid off
+  "forge" and `blade` paid off "sword of black ice." Each bolt is a 5-point zigzag anchored at the
+  wingtip and swept further outward and upward (away from the head, never back toward center),
+  mirrored for the opposite wing.
+
+**Vertex-clearance check against the bird family's actual head geometry.** The bird family's head
+circle is `arc(0,-z*.50,z*.13,0,TAU)` — a different position and radius from the beast/armored
+families' own head circles (checked the actual `isBird` branch rather than assuming the numbers
+carried over from §3e/§3f). Worst-case wingtip position is at `pulse=0` (least y-offset, so closest
+to center vertically) with `wingspan` applied: wingtip at `(±z*.7168, -z*.22)` — already `.769z`
+from the head center (`√(.7168²+.28²)`), nearly 6× the `.13z` head radius. The crackle zigzag's
+five points only move *further* from center (larger `|x|`, larger `|y|`) at every step; the
+single point that comes closest to the head's own y-coordinate is the final point of the `pulse=1`
+case, `(z*.8568, -z*.50)`, still `.8568z` from center on the x-axis alone — over 6.5× the head
+radius. No vertex of either the widened wing polygon or the crackle bolts comes anywhere near the
+head circle; this isn't a tight-margin case like the Prism Golem's or Icebound Knight's, since the
+wingtip anchor point was already far from center before any addition.
+
+**Regression check.** `identity` in `drawEnemy` is only non-null when `e.boss` is `true` *and* the
+name matches a `BOSS_IDENTITY` key by substring. `starHarpy` and `caveBat` (both `sprite:'bird'`,
+neither `boss:true`) always get `identity=null`, so `identity?.wingspan` and `identity?.crackle`
+never evaluate truthy for either — same guarantee every prior boss write-up established for its own
+zone's mooks, on the same structural grounds. Even hypothetically, neither name contains the
+substring `'tempest roc'`, so `bossIdentity()` would return `null` for both regardless. `malachar`
+and `crownDevourer` are `boss:true` but `sprite:'guard boss'`/`'wraith boss'` respectively — armored
+and caster family, never `isBird` — and neither name matches `'tempest roc'` either, so they're
+unaffected on two independent grounds, consistent with §3f's own double-check.
+
+**Implemented and live-verified, 2026-08-23.** Fought the Roc live via save-edit fast-travel to a
+real victory. A canvas histogram scan (DOM overlay hidden to expose the raw battle canvas) found
+390 pixels matching the corrected accent `#a86bb4`, and confirmed the collision fix actually landed
+live, not just in source: **0** pixels matched the rejected `#a855f7` and **0** matched System B's
+`hex` (`#b877ff`) anywhere on screen. A direct screenshot showed the widened dark silhouette with a
+violet/mauve wingtip glow and lightning-style strokes. A freshly-fought `starHarpy` (same zone,
+non-boss) showed 0 accent-violet pixels and rendered with the plain fallback palette instead,
+confirming `wingspan`/`crackle` didn't leak. Both phase-transition bursts fired
+`{color:'#a86bb4'}` at the 66%/33% thresholds (monkey-patched `spawnFx`). `questStage` advanced
+32→33 and the `skyFeather` relic dropped correctly (`state.player.relics`). Zero console errors.
+
+---
+
 ## 4. Fully-realized template #2 — Arc Bolt (Arcanist base skill)
 
 Chosen deliberately: it's the first skill of the first spellcasting job players unlock

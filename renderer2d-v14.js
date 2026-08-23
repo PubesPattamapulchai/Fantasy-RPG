@@ -225,7 +225,24 @@
   // weapon the armored `else` branch never draws for anyone. The signature accent is deliberately
   // NOT another shade of blue - see PHASE3_ART_DIRECTION.md §3f for the full hue/saturation
   // collision check against the snow biome ambient, this same generic default, and System B.
-  const BOSS_IDENTITY={'sewer tyrant':{family:'beast',body:'#241c17',accent:'#9fd94a',widen:true,collar:true},'mire hydra':{family:'beast',body:'#16332b',accent:'#5be9ac',heads:true},'forge guardian':{family:'armored',body:'#2f2118',accent:'#ffcf4a',seams:true},'sun-eater wyrm':{family:'beast',body:'#181322',accent:'#6366f1',coil:true},'prism golem':{family:'armored',body:'#1b1f2b',accent:'#ff5fce',prism:true},'icebound knight':{family:'armored',body:'#10151c',accent:'#eef0f1',blade:true}};
+  // `wingspan`+`crackle` (Tempest Roc, boss #7) - shares the Sun-Eater Wyrm's exact gap flavor
+  // (§3d), not the armored bosses': 'tempest roc'.includes('roc') already matches isBird
+  // correctly, so silhouette family was never the problem. The gap was color - 'tempest roc'
+  // matches none of the color-cascade's substrings ('beast'/'wolf'/contiguous 'rat'/'wraith'/
+  // 'mage'/'golem'/'guard'/'knight'/'hydra'), so it fell through to the same plain unclassified
+  // default (body:'#6c3a3d', accent:'#ff765f') the Wyrm used to render with - and this zone's own
+  // trash mob starHarpy ('star harpy' also matches none of those substrings) falls through to the
+  // exact same default for the identical reason, so boss and mook were accidentally identical.
+  // `wingspan` widens only the two outermost wing-chevron vertices (the wingtips), not the whole
+  // silhouette - the isBird equivalent of the beast family's `widen` idiom, applied to the one
+  // dimension "blots out the stars with its wings" actually promises. `crackle` adds jagged
+  // lightning-bolt strokes off both wingtips in the signature accent color with a screen-blend
+  // glow, reusing the Forge Guardian's `seams` glowing-accent-line technique for "Tempest" rather
+  // than inventing a new one. Signature accent is a storm-bruise violet, deliberately NOT another
+  // shade of the sky biome's pale cyan-blue - see PHASE3_ART_DIRECTION.md §3g for the full hue
+  // comparison against the sky/snow ambients, System B's brace color, the generic armored
+  // default, and the already-shipped Sun-Eater Wyrm indigo.
+  const BOSS_IDENTITY={'sewer tyrant':{family:'beast',body:'#241c17',accent:'#9fd94a',widen:true,collar:true},'mire hydra':{family:'beast',body:'#16332b',accent:'#5be9ac',heads:true},'forge guardian':{family:'armored',body:'#2f2118',accent:'#ffcf4a',seams:true},'sun-eater wyrm':{family:'beast',body:'#181322',accent:'#6366f1',coil:true},'prism golem':{family:'armored',body:'#1b1f2b',accent:'#ff5fce',prism:true},'icebound knight':{family:'armored',body:'#10151c',accent:'#eef0f1',blade:true},'tempest roc':{family:'bird',body:'#1b1e24',accent:'#a86bb4',wingspan:true,crackle:true}};
   function bossIdentity(name){for(const k in BOSS_IDENTITY)if(name.includes(k))return BOSS_IDENTITY[k];return null;}
 
   function drawEnemy(e,x,y,z,time,action,nowMs=performance.now()){
@@ -238,7 +255,19 @@
     shadow(x,y+z*.20,z*(boss?.52:.38),z*.11,.42);ctx.save();ctx.translate(x-pulse*z*.16,y);ctx.scale(scale,scale);
     const grad=ctx.createLinearGradient(-z*.35,-z*.62,z*.28,z*.18);grad.addColorStop(0,body);grad.addColorStop(1,'#211a22');ctx.fillStyle=grad;
     if(isSlime){ctx.beginPath();ctx.moveTo(-z*.34,z*.08);ctx.quadraticCurveTo(-z*.38,-z*.43,0,-z*.48);ctx.quadraticCurveTo(z*.40,-z*.40,z*.34,z*.08);ctx.quadraticCurveTo(0,z*.22,-z*.34,z*.08);ctx.fill();}
-    else if(isBird){ctx.beginPath();ctx.moveTo(-z*.06,-z*.42);ctx.lineTo(-z*.56,-z*(.22+.12*pulse));ctx.lineTo(-z*.22,z*.02);ctx.lineTo(0,-z*.14);ctx.lineTo(z*.22,z*.02);ctx.lineTo(z*.56,-z*(.22+.12*pulse));ctx.lineTo(z*.06,-z*.42);ctx.closePath();ctx.fill();ctx.beginPath();ctx.arc(0,-z*.50,z*.13,0,TAU);ctx.fill();}
+    else if(isBird){const wf=identity?.wingspan?1.28:1;ctx.beginPath();ctx.moveTo(-z*.06,-z*.42);ctx.lineTo(-z*.56*wf,-z*(.22+.12*pulse));ctx.lineTo(-z*.22,z*.02);ctx.lineTo(0,-z*.14);ctx.lineTo(z*.22,z*.02);ctx.lineTo(z*.56*wf,-z*(.22+.12*pulse));ctx.lineTo(z*.06,-z*.42);ctx.closePath();ctx.fill();ctx.beginPath();ctx.arc(0,-z*.50,z*.13,0,TAU);ctx.fill();
+      if(identity?.crackle){ctx.save();
+        // Lightning-crackle off both wingtips - the boss-unique silhouette addition, drawn only
+        // for the Tempest Roc; no other isBird enemy (starHarpy/caveBat included) ever draws
+        // this. Reuses the Forge Guardian's `seams` technique (accent-colored stroke, screen
+        // blend, shadowBlur glow) rather than inventing a second glowing-line mechanism - see
+        // PHASE3_ART_DIRECTION.md §3g. Anchored at the (possibly widened) wingtip and zigzags
+        // further outward/upward, away from the head, never back toward center.
+        ctx.globalCompositeOperation='screen';ctx.strokeStyle=rgba(accent,.85);ctx.lineWidth=Math.max(1.5,z*.028);ctx.lineCap='round';ctx.lineJoin='round';ctx.shadowBlur=10;ctx.shadowColor=accent;
+        const wtx=z*.56*wf,wty=-z*(.22+.12*pulse);
+        ctx.beginPath();ctx.moveTo(wtx,wty);ctx.lineTo(wtx+z*.08,wty-z*.05);ctx.lineTo(wtx+z*.04,wty-z*.12);ctx.lineTo(wtx+z*.14,wty-z*.16);ctx.lineTo(wtx+z*.09,wty-z*.24);
+        ctx.moveTo(-wtx,wty);ctx.lineTo(-wtx-z*.08,wty-z*.05);ctx.lineTo(-wtx-z*.04,wty-z*.12);ctx.lineTo(-wtx-z*.14,wty-z*.16);ctx.lineTo(-wtx-z*.09,wty-z*.24);
+        ctx.stroke();ctx.restore();}}
     else if(isBeast){const wf=identity?.widen?1.15:1;roundRect(ctx,-z*.38*wf,-z*.32,z*.65*wf,z*.38,z*.13);ctx.fill();ctx.beginPath();ctx.arc(z*.28*wf,-z*.36,z*.17,0,TAU);ctx.fill();ctx.strokeStyle='#231d20';ctx.lineWidth=z*.055;ctx.beginPath();for(const lx of [-.26,-.04,.18]){ctx.moveTo(lx*wf*z,z*.01);ctx.lineTo((lx*wf-.03)*z,z*.28);}ctx.stroke();
       if(identity?.collar){ctx.save();ctx.strokeStyle=rgba(accent,.65);ctx.lineWidth=Math.max(1.5,z*.03);ctx.lineCap='round';const cx=z*.16*wf,cy=-z*.35,spikes=6;ctx.beginPath();for(let i=0;i<spikes;i++){const a=-1.15+i*(2.3/(spikes-1)),bx=cx+Math.cos(a)*z*.20,by=cy+Math.sin(a)*z*.20*.6,tx=cx+Math.cos(a)*z*.33,ty=cy+Math.sin(a)*z*.33*.6;ctx.moveTo(bx,by);ctx.lineTo(tx,ty);}ctx.stroke();ctx.restore();}
       if(identity?.heads){ctx.save();ctx.fillStyle=grad;ctx.strokeStyle='#231d20';ctx.lineWidth=z*.05;ctx.lineCap='round';const nbx=z*.02*wf,nby=-z*.27,extraHeads=[[-.13*wf,-.33,.125],[.05*wf,-.57,.115]];ctx.beginPath();for(const[hx,hy]of extraHeads){ctx.moveTo(nbx,nby);ctx.lineTo(hx*z,hy*z);}ctx.stroke();for(const[hx,hy,hr]of extraHeads){ctx.beginPath();ctx.arc(hx*z,hy*z,hr*z,0,TAU);ctx.fill();}ctx.restore();}
