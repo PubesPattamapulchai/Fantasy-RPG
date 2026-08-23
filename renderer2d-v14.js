@@ -218,7 +218,14 @@
   // as the Forge Guardian, and shares that boss's exact gap flavor: correctly classified and
   // colored by the shared golem/guard/knight steel/cyan-blue default, zero differentiation from
   // its own trash-mob neighbor `glassSentinel`. See PHASE3_ART_DIRECTION.md §3e.
-  const BOSS_IDENTITY={'sewer tyrant':{family:'beast',body:'#241c17',accent:'#9fd94a',widen:true,collar:true},'mire hydra':{family:'beast',body:'#16332b',accent:'#5be9ac',heads:true},'forge guardian':{family:'armored',body:'#2f2118',accent:'#ffcf4a',seams:true},'sun-eater wyrm':{family:'beast',body:'#181322',accent:'#6366f1',coil:true},'prism golem':{family:'armored',body:'#1b1f2b',accent:'#ff5fce',prism:true}};
+  // `blade` (Icebound Knight, boss #6) adds a raised sword silhouette jutting from the shoulder -
+  // this boss *does* naturally match isArmored ('icebound knight'.includes('knight')) and the
+  // same golem/guard/knight steel/cyan-blue default as the Guardian/Golem, but has a *second*,
+  // compounding gap those two didn't: the intro line ("raises a sword of black ice!") promises a
+  // weapon the armored `else` branch never draws for anyone. The signature accent is deliberately
+  // NOT another shade of blue - see PHASE3_ART_DIRECTION.md §3f for the full hue/saturation
+  // collision check against the snow biome ambient, this same generic default, and System B.
+  const BOSS_IDENTITY={'sewer tyrant':{family:'beast',body:'#241c17',accent:'#9fd94a',widen:true,collar:true},'mire hydra':{family:'beast',body:'#16332b',accent:'#5be9ac',heads:true},'forge guardian':{family:'armored',body:'#2f2118',accent:'#ffcf4a',seams:true},'sun-eater wyrm':{family:'beast',body:'#181322',accent:'#6366f1',coil:true},'prism golem':{family:'armored',body:'#1b1f2b',accent:'#ff5fce',prism:true},'icebound knight':{family:'armored',body:'#10151c',accent:'#eef0f1',blade:true}};
   function bossIdentity(name){for(const k in BOSS_IDENTITY)if(name.includes(k))return BOSS_IDENTITY[k];return null;}
 
   function drawEnemy(e,x,y,z,time,action,nowMs=performance.now()){
@@ -294,6 +301,31 @@
           ctx.beginPath();ctx.moveTo(sx,sy-spikeLen*.85);
           ctx.lineTo(sx+Math.cos(a)*z*.32,sy-spikeLen*.85+Math.sin(a)*z*.30);ctx.stroke();
         }
+        ctx.restore();}
+      if(identity?.blade){ctx.save();
+        // Raised sword of black ice - the direct silhouette payoff for this boss's intro line
+        // ("The Icebound Knight raises a sword of black ice!"), the boss-unique addition drawn
+        // only for the Icebound Knight; no other isArmored enemy (frostShade is sprite:'wraith'
+        // so it's isCaster, never isArmored, and oreGolem/glassSentinel/emberGuard/malachar never
+        // draw a blade) ever draws this shape.
+        // Anchored at the shoulder and swept diagonally UP AND OUTWARD from grip to tip so it
+        // never sweeps back toward center, the same off-center-anchor idiom the Prism Golem shard
+        // used (§3e). The head circle is arc(0,-z*.68,z*.20); checked the closest-approach point
+        // on the blade's inner edge to that center (not just the two endpoints - the Prism Golem
+        // bug from §3e was a shape that looked offset at a glance but had a vertex inside the head
+        // radius) and it lands at ~0.34z from center, ~0.14z clear of the 0.20z head radius.
+        const gx=z*.32,gy=-z*.22,tx=z*.40,ty=-z*1.00,halfW=z*.045;
+        const bladeGrad=ctx.createLinearGradient(gx,gy,tx,ty);bladeGrad.addColorStop(0,'#141a20');bladeGrad.addColorStop(1,'#232c34');
+        ctx.fillStyle=bladeGrad;
+        ctx.beginPath();ctx.moveTo(gx-halfW,gy);ctx.lineTo(tx,ty);ctx.lineTo(gx+halfW,gy);ctx.closePath();ctx.fill();
+        // Glinting ice-white edge along the blade - the "black ice" read is a near-black blade
+        // with a stark pale edge, not a saturated blue blade; see PHASE3_ART_DIRECTION.md §3f for
+        // why the signature accent deliberately sits off the blue-hue band entirely.
+        ctx.strokeStyle=rgba(accent,.8);ctx.lineWidth=Math.max(1,z*.018);ctx.lineCap='round';
+        ctx.beginPath();ctx.moveTo(gx-halfW*.4,gy-z*.02);ctx.lineTo(tx,ty+z*.02);ctx.stroke();
+        // Crossguard, so the silhouette reads as a held sword rather than a floating shard.
+        ctx.strokeStyle='#1b232b';ctx.lineWidth=Math.max(1.5,z*.03);
+        ctx.beginPath();ctx.moveTo(gx-z*.09,gy+z*.03);ctx.lineTo(gx+z*.09,gy+z*.03);ctx.stroke();
         ctx.restore();}}
     ctx.save();ctx.shadowBlur=boss?24:elite?16:10;ctx.shadowColor=accent;ctx.fillStyle=accent;ctx.beginPath();ctx.arc(isBeast?z*.31:0,isBeast?-z*.39:-z*.62,z*.045,0,TAU);ctx.fill();ctx.restore();
     if(!isSlime&&!isBird&&!isBeast){ctx.strokeStyle='#211b22';ctx.lineWidth=z*.07;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-z*.20,-z*.18);ctx.lineTo(-z*(.38+.16*pulse),z*.05);ctx.moveTo(z*.20,-z*.18);ctx.lineTo(z*(.38+.16*pulse),z*.05);ctx.stroke();}

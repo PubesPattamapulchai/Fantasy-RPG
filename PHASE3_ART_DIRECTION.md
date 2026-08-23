@@ -539,6 +539,124 @@ this pass, and doesn't change this boss's outcome (charcoal+magenta vs. red/oran
 still clearly distinct) — noted here for accuracy since it means the Golem/Sentinel contrast is
 real but not for the reason originally assumed.
 
+### 3f. Boss #6 — Icebound Knight
+
+A sixth boss, and a *stacked* gap — two problems in the same entry, not one. The Icebound Knight
+(`game.js`, `iceKnight`, Frosthollow Village, `snow` biome, quest stage 28→29, `sprite: 'knight
+boss'`) is fought alongside trash mob `frostShade` in the same zone. Note this is a different
+place from the separately-named `crystalCavern` map (`iceCave` biome) — that's an optional side
+zone with no boss, not this fight.
+
+**Gap 1 — generic color, the by-now-familiar flavor.** `'icebound knight'.includes('knight')` is
+`true`, so it was never misclassified: it already fell into the armored (blocky, visor-band)
+silhouette family correctly, same as the Forge Guardian and Prism Golem. And it hit the exact same
+default color branch every other armored enemy gets (`name.includes('golem')||name.includes('guard')
+||name.includes('knight')` → steel/cyan-blue `body:'#545e68', accent:'#91cfee'`) — correctly
+classified, zero differentiation, the third boss in a row to land in this specific default bucket.
+
+**Gap 2 — a promised weapon that was never drawn, the Mire Hydra's flavor (§3b), not the
+Guardian/Golem's.** This boss's own intro line is explicit: *"The Icebound Knight raises a sword of
+black ice!"* Re-read the armored `else` branch in `drawEnemy` before this pass: it draws a
+`roundRect` torso, a head arc, and (for `isArmored`) a pale visor rect — and nothing else. No enemy
+in this branch, boss or trash, has ever drawn a weapon. So this boss was missing *two* things at
+once: its own visual identity, and the specific object its own introduction text promises the player
+they're about to see. Confirmed by re-reading `drawEnemy`'s armored branch (`renderer2d-v14.js`,
+the `else {` starting the blocky-silhouette family) before writing any code.
+
+**System C / generic-default / System B check — the three-way hue comparison, done properly this
+time.** The obvious move for an ice boss is "another shade of icy blue." Before picking anything,
+the actual hex values already in orbit around this boss:
+
+| Color | Hex | Hue | Where it's used |
+|---|---|---|---|
+| `snow` biome ambient `accent` | `#9deaff` | ≈193° | This zone's own environment tint (System C) |
+| Generic armored default `accent` | `#91cfee` | ≈200° | Every unclassified golem/guard/knight, incl. this boss until now |
+| System B `brace` telegraph | `#7dc8ff` | ≈205° | The pulsing defend-intent ring, any enemy, any zone |
+
+All three fall within a 12° band (193°–205°) — functionally the same hue to a player mid-fight.
+Widening the check to the *rest* of System B and the neighboring boss signatures already shipped
+makes the trap worse, not better: `hex` (`#b877ff`, ≈269°) and `sunWyrm`'s own indigo signature
+(`#6366f1`, ≈239°) sit on the same side of the wheel, so the entire 193°–269° span — cyan through
+blue through indigo into violet — is already claimed by *something* a player has learned to read as
+meaning a specific thing. The two open-looking gaps inside that span (207°–239°, ~32° wide, and
+239°–269°, ~30° wide) are exactly the width of margins the Sun-Eater Wyrm and Prism Golem write-ups
+(§3d, §3e) accepted as "far enough," but landing there would still put the *only truly ice-coded*
+family of hues in the game entirely off-limits to this boss — a real ice boss would be reaching for
+a cyan/blue/indigo tone specifically *because* it's icy, and every such tone is already spoken for.
+
+**The chosen direction: stop competing on hue, compete on saturation instead.** "Black ice" is
+itself the better answer than any point on the blue wheel: real black ice reads as *near-black* ice
+with a *stark pale glint* where light catches it, not as "a blue thing." So the signature pair
+steps off the hue axis these three colors all share and onto the saturation/lightness axis instead:
+
+- **Body — `#10151c`.** A near-black obsidian with a whisper of blue at the bottom of the lightness
+  range (hue ≈212°, but at ~9% lightness — computed the same way as the prior four bosses' own
+  near-black bodies, e.g. the Prism Golem's blue-grey-black `#1b1f2b`; a faint hue tint at this
+  lightness reads as "near-black," not as "blue," the same reasoning that let those four pick
+  tinted blacks without it registering as a hue statement).
+- **Signature/accent — `#eef0f1`.** R238/G240/B241 — a near-neutral frost-white. Computed
+  saturation is ~10% (vs. ~90–100% for all three colors in the table above) and lightness ~94%.
+  This isn't "a paler shade of the same blue" the way, say, lightening `#91cfee` toward white would
+  be — at this saturation the color has no meaningful hue for a player to clock at all; it reads as
+  *white/silver light*, categorically different from "blue" the way `#ffffff` reads as categorically
+  different from `#0000ff` regardless of what a hue-wheel angle says either technically has. That's
+  the actual fix for the trap: the biome ambient, the generic default, and `brace` are all
+  saturated, mid-lightness cyans — nothing this boss does with hue alone gets far enough from that
+  cluster to be legible, but nothing in that cluster is anywhere *near* white, so crossing onto the
+  saturation axis clears all three at once, cleanly, instead of fighting for a few degrees of arc
+  in an already-crowded wedge of the wheel. It also happens to be the most literal possible read of
+  "black ice" as a *name*: black body, white glint — no hue decision required at all.
+- Checked this against System B's other three colors too for completeness even though none of them
+  were ever in the same neighborhood: `attack` `#e9a56a` (≈28°), `ultimate` `#ff4057` (≈353°), and
+  `mend` `#72dc99` (≈142°) are all fully-saturated hues nowhere near a ~10%-saturation near-white —
+  no collision risk from any of them.
+
+**Silhouette — the raised sword.** A held greatsword-like blade jutting from the shoulder, gated
+behind a new `blade` flag on this boss's `BOSS_IDENTITY` entry only (`renderer2d-v14.js`,
+`drawEnemy`'s armored `else` branch): a thin tapered polygon from a grip near the torso's side
+(`gx=z*.32, gy=-z*.22`) up and outward to a raised tip well above the head (`tx=z*.40, ty=-z*1.00`),
+filled with a dark near-black gradient (so the *blade* itself reads as black ice, not just the
+body), a glinting accent-colored edge stroke along one side (the frost-white signature doing double
+duty as "light catching the ice"), and a short dark crossguard stroke near the grip so the shape
+reads as a held weapon rather than a floating shard. This is new silhouette vocabulary — no prior
+boss (Tyrant=collar, Hydra=heads, Guardian=seams, Wyrm=coil, Golem=shard+fan) has drawn anything
+resembling a weapon — and it's the direct, honest payoff for "raises a sword of black ice."
+
+**Vertex-clearance check against the Prism Golem bug (§3e).** The head circle is
+`arc(0,-z*.68,z*.20)`. The Prism Golem's first draft anchored its shard so close to center that
+every vertex sat *inside* the head radius — the shape rendered swallowed by the head rather than
+jutting from the shoulder, caught only by later playtesting. Checked this shape the same way before
+calling it done: rather than eyeballing the two endpoints, computed the closest-approach point of
+the blade's inner edge (the segment from `(gx-halfW, gy)` to `(tx, ty)`) to the head's center
+directly — parametrizing the segment and solving for the nearest point gives a closest approach of
+≈0.34z from center, ≈0.14z outside the 0.20z head radius (a wider margin than the Golem's own
+corrected ≥0.10z clearance). The crossguard stroke sits at `gy+z*.03≈-0.19z`, ~0.49z of purely
+vertical distance from the head center, trivially clear regardless of its horizontal extent. No
+vertex or edge of the new shape enters the head circle.
+
+**Regression check.** `identity` in `drawEnemy` is only non-null when `e.boss` is true *and* the
+name matches a `BOSS_IDENTITY` key by substring. `frostShade` (`sprite:'wraith'`) isn't `boss:true`
+and, separately, doesn't match `isArmored` at all — its `sprite` string contains `wraith`, which
+routes it into the `isCaster` branch entirely, a different code path from the one this pass touched,
+so it's unaffected on two independent grounds, not just one. `oreGolem`, `glassSentinel`, and
+`emberGuard` are all `isArmored` trash mobs but none is `boss:true`, so `identity` is `null` for all
+three and `identity?.blade` never executes for them — same guarantee every prior boss write-up
+established for its own zone's mooks. `tempestRoc` and `malachar` are `boss:true` and (per
+`sprite:'bird boss'`/`'guard boss'`) one bird-family and one armored-family, but neither name matches
+`'icebound knight'` by substring, so `bossIdentity()` returns `null` for both — future boss passes,
+untouched this session, per the roadmap's one-boss-at-a-time sequencing.
+
+**Implemented and live-verified, 2026-08-23.** Fought the Knight live via save-edit fast-travel to
+a real victory. Screenshot and geometric confirmation both showed the raised sword clearing the
+head circle with real margin (closest approach ≈0.32z live vs. ≈0.20z head radius). Pixel-sampled
+the eye-glow/blade-edge at `rgb(227,222,223)` and `rgb(131,135,140)` — genuinely balanced/neutral,
+not blue-skewed, confirming the near-white read holds at battle scale, not just on paper. A freshly
+-fought Ore Golem sampled clearly cyan-blue at the same point for direct contrast. Both
+phase-transition bursts fired `{color:'#eef0f1'}` at exactly the 66%/33% thresholds. Ore Golem
+(non-boss `isArmored`) re-confirmed unaffected. `questStage` advanced 28→29, the `frostRose` relic
+dropped correctly, zero console errors. No bugs found this time — the vertex-clearance check done
+up front (rather than caught by playtesting, as happened with the Prism Golem) held.
+
 ---
 
 ## 4. Fully-realized template #2 — Arc Bolt (Arcanist base skill)

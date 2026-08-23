@@ -37,10 +37,11 @@ specialized agent (playtest, bugfix, feature, release, art-direction, narrative)
 - **Phase 3 — in progress.** Art-direction note written and committed
   (`PHASE3_ART_DIRECTION.md`: palette rules, silhouette language, two fully-realized templates —
   the Sewer Tyrant boss and the Arcanist's Arc Bolt). Combat feedback pass (§52), spell effects
-  pass (§51, all 14 base-kit skills), lighting pass (§47/§49), and the first five bosses of the
-  boss visual pass (§55, Sewer Tyrant, Mire Hydra, Forge Guardian, Sun-Eater Wyrm, Prism Golem —
-  4 more remain) all implemented, committed,
-  and **live-verified** (real battles across 5 jobs, boss phase transitions, Moonmere Village +
+  pass (§51, all 14 base-kit skills), lighting pass (§47/§49), and the first six bosses of the
+  boss visual pass (§55, Sewer Tyrant, Mire Hydra, Forge Guardian, Sun-Eater Wyrm, Prism Golem,
+  Icebound Knight — 3 more remain) all implemented, live-verified, and (aside from the Icebound
+  Knight pass, done this session and still uncommitted) committed
+  (real battles across 5 jobs, boss phase transitions, Moonmere Village +
   Frosthollow Village exploration, zero console errors throughout). Full detail: Phase 3 section
   below.
 
@@ -392,15 +393,15 @@ by what's most visible to the player first:
      and cast Arc Bolt as Arcanist (spell-glow projectile). Zero console errors across all of it.
 4. **Boss visual pass (§55)** — unique silhouette/intro/phase-change/death per boss, done one
    boss at a time, playtested immediately after each (ties back into Phase 1's boss-fight
-   testing). **First five bosses done — Sewer Tyrant (2026-08-12), Mire Hydra, Forge Guardian,
-   Sun-Eater Wyrm, Prism Golem (all 2026-08-23), all live-verified.** 4 more bosses remain — 3
-   with an entry in `BOSS_RELICS` (`iceKnight`, `tempestRoc`, `malachar`) plus one without,
+   testing). **First six bosses done — Sewer Tyrant (2026-08-12), Mire Hydra, Forge Guardian,
+   Sun-Eater Wyrm, Prism Golem, Icebound Knight (all 2026-08-23), all live-verified.** 3 more
+   bosses remain — 2 with an entry in `BOSS_RELICS` (`tempestRoc`, `malachar`) plus one without,
    `crownDevourer` ("The Crown Devourer", `crownCore` location, quest stage 38→39) — the true
    final boss, fought *after* Malachar; missed on the first pass through this list since
    `BOSS_RELICS` doesn't cover it and it's easy to assume Malachar is the last one. `README.md`'s
    "Nine boss encounters" count is what caught the miscount — worth cross-checking `game.js`'s
    `ENEMIES` table directly (`boss:true` entries) rather than trusting `BOSS_RELICS` as the boss
-   list next time. Each of these 4 remaining bosses gets its own future session per the roadmap's
+   list next time. Each of these 3 remaining bosses gets its own future session per the roadmap's
    own "one at a time" sequencing.
    - **Four distinct gap flavors identified so far, worth checking for on each remaining boss**:
      (a) misclassified into the wrong silhouette family entirely (Sewer Tyrant — fell through to
@@ -565,6 +566,39 @@ by what's most visible to the player first:
      well-understood, single-value fix this pipeline's own etiquette treats as safe to apply
      inline rather than routing to a separate bugfixer pass. Worth a quick visual glance next time
      this boss comes up in any capacity.
+   - **Sixth boss, 2026-08-23 — Icebound Knight.** Correctly classified into `isArmored`
+     (`'icebound knight'.includes('knight')`) and correctly colored by the generic
+     golem/guard/knight rule, but that generic color is `#91cfee` — a cyan-blue that's also the
+     snow biome's own ambient accent and close to System B's `brace` telegraph hue, so the boss
+     didn't read as distinct from its own environment. **Implementation**: a single-accent
+     identity (`BOSS_IDENTITY['icebound knight']`, `renderer2d-v14.js:228`) — near-black obsidian
+     body (`#10151c`) under a near-white/silver accent (`#eef0f1`), deliberately picked *off* the
+     blue hue family entirely (rather than yet another blue) since the snow biome ambient, the
+     generic armored default, and the `brace` telegraph were all already clustered there. Also a
+     new boss-unique silhouette trait via a `blade:true` flag: a raised sword drawn from a grip
+     point near the shoulder up past the head (dark blade fill, near-white glinting edge stroke,
+     small crossguard), gated so it only fires for this boss and doesn't leak onto other armored
+     enemies. Matching `BOSS_SIGNATURE_COLOR.iceKnight:'#eef0f1'` (`game.js:90`) gives phase
+     transitions a near-white burst instead of the generic hit-flash color.
+     **Live-verified**: fought the Knight live via save-edit fast-travel to a real victory.
+     Screenshot of the canvas (DOM overlay hidden to see the sprite underneath) confirmed the
+     raised-blade silhouette clears the head circle with real margin — also confirmed
+     geometrically from the actual coordinates (blade segment's closest approach to the head
+     center is ~0.32z clear, versus the 0.20z head radius, matching the Prism Golem shard's
+     original bug class but not repeating it here). `getImageData` pixel-sampling gave RGB
+     (227,222,223) at the eye-glow and (131,135,140) at the blade edge — channels within a few
+     points of each other, genuine near-white/neutral, not blue-skewed — versus a freshly-fought
+     Ore Golem (a non-boss `isArmored` regression check) reading clearly cyan-blue at the same
+     sample point, confirming the new accent is a real, distinct departure and the `blade`/color
+     override doesn't leak onto other armored enemies. Both phase-transition bursts fired
+     `{color:'#eef0f1'}` at the 66%/33% thresholds (monkey-patched `spawnFx`). `questStage`
+     advanced 28→29, `frostRose` relic dropped correctly (battle log: "Boss relic found: Frost
+     Rose Brooch"), zero console errors across fresh reloads at every check. No bugs found; no
+     fix needed. **Environment note**: the automated tab reported `document.hidden === true`
+     throughout, which suspends `requestAnimationFrame` and freezes the canvas between paints —
+     worked around by forcing a compositor frame (a `computer` screenshot) immediately before
+     each pixel sample; not a game bug, and `snapshot()`/DOM state (HP bars, battle log) updated
+     normally throughout regardless.
 5. **Environment/biome pass (§44, §45, §46)** — architectural detail, decor density,
    parallax layers per biome. Do the biomes in campaign order so early-game first impressions
    improve first.
@@ -617,31 +651,34 @@ lightweight art doesn't predict where the new particle/lighting work will actual
 
 Everything below is what remains as of 2026-08-23, now that Phase 1, Phase 2, and four of
 Phase 3's seven sub-passes (art-direction note plus combat feedback, spell effects, and
-lighting) are done, plus 2 of 9 bosses in the fifth sub-pass (boss visuals).
+lighting) are done, plus 6 of 9 bosses in the fifth sub-pass (boss visuals).
 
 **Housekeeping — uncommitted.** Phase 1 + Phase 2 changes are committed (`e320a37`); the
 2026-08-12 Phase 3 work (art-direction note, combat feedback, spell effects, lighting, Sewer
 Tyrant boss visual) is committed — see `git log` for the commit-by-commit trail. **The Mire
-Hydra boss visual pass (this session, 2026-08-23) is implemented and live-verified but not yet
-committed** (`renderer2d-v14.js`, `game.js`, `PHASE3_ART_DIRECTION.md`) — ask before committing,
-per this pipeline's own etiquette.
+Hydra, Forge Guardian, Sun-Eater Wyrm, Prism Golem, and Icebound Knight boss visual passes (all
+this session, 2026-08-23) are implemented and live-verified but not yet committed**
+(`renderer2d-v14.js`, `game.js`, `PHASE3_ART_DIRECTION.md`) — ask before committing, per this
+pipeline's own etiquette.
 
 **Phase 3 — Graphics & visual overhaul. In progress, roughly half-through the 7-part
 sequence.**
 - Done and live-verified: art-direction note (`PHASE3_ART_DIRECTION.md`), combat feedback pass
   (§52), spell effects pass (§51, all 14 base-kit skills), lighting pass (§47/§49), and boss
-  visual pass (§55) — 5 of 9 bosses done (Sewer Tyrant, Mire Hydra, Forge Guardian, Sun-Eater
-  Wyrm, Prism Golem), 4 remaining (see the Phase 3 §4 note above — `crownDevourer` doesn't have a
-  `BOSS_RELICS` entry, so it's easy to undercount this list if you only check that table).
-- **Immediate next step, same sub-pass:** the remaining 4 bosses for §55, one at a time per the
-  roadmap's own sequencing — `iceKnight`, `tempestRoc`, `malachar`, and `crownDevourer` (the true
+  visual pass (§55) — 6 of 9 bosses done (Sewer Tyrant, Mire Hydra, Forge Guardian, Sun-Eater
+  Wyrm, Prism Golem, Icebound Knight), 3 remaining (see the Phase 3 §4 note above —
+  `crownDevourer` doesn't have a `BOSS_RELICS` entry, so it's easy to undercount this list if you
+  only check that table).
+- **Immediate next step, same sub-pass:** the remaining 3 bosses for §55, one at a time per the
+  roadmap's own sequencing — `tempestRoc`, `malachar`, and `crownDevourer` (the true
   final boss, fought after Malachar). Each needs its own `BOSS_IDENTITY` entry in
   `renderer2d-v14.js` and `BOSS_SIGNATURE_COLOR` entry in `game.js` (the pattern is now
-  established and reusable across four different kinds of gap seen so far — misclassified
+  established and reusable across the different kinds of gap seen so far — misclassified
   silhouette (Tyrant), missing defining-trait silhouette (Hydra), correctly classified/colored but
   zero differentiation from trash mobs (Forge Guardian, Prism Golem), correctly classified but
-  uncolored by any default rule (Sun-Eater Wyrm) — and a now independently-confirmed wrinkle
-  (found live via `glassSentinel` during the Prism Golem pass, not just hypothesized):
+  uncolored by any default rule (Sun-Eater Wyrm), correctly classified/colored but colliding with
+  the biome's own ambient/telegraph hues (Icebound Knight) — and a now independently-confirmed
+  wrinkle (found live via `glassSentinel` during the Prism Golem pass, not just hypothesized):
   `malachar`/`crownDevourer` likely match their silhouette family via `sprite`
   (`'guard boss'`/`'wraith boss'`), not `name`, while the color cascade only ever checks `name`,
   so they may render fully uncolored the same way the Wyrm did. Check each remaining boss's actual
