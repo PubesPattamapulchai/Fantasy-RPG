@@ -1,18 +1,18 @@
-# Emberfall: Eclipse Roads Edition
+# Emberfall: Crown of Seven Roads
 
-A large, dependency-free dark-fantasy RPG built with vanilla HTML, CSS, and JavaScript. Eclipse Roads Edition combines the existing tabletop campaign systems with a faster cinematic action-RPG layer: stamina dodging, interactive battlefields, weapon affixes, enemy telegraphs, multi-phase bosses, companion commands, damage affinities, and stronger visual effects. It runs entirely in the browser and is ready for GitHub Pages.
+A browser-based dark-fantasy RPG with d20 choices, companion abilities and turn-based combat. Open `index.html` to play. Choose English or Thai from the title screen or Options.
 
-![Emberfall concept artwork](assets/promo.png)
+![The valley of the Seven Roads](assets/emberfall-valley.webp)
 
 ## Campaign length
 
-The expanded campaign is designed for approximately **2.5–3.5 hours** for a first complete playthrough. Play time depends on exploration, optional guild quests, arena battles, gathering, weapon shopping, and combat choices.
+The pacing target is **5–6 hours** for a first run that follows the main story and clears most of the six expeditions. Taking the direct story route is faster. The Atlas lists new expeditions as they open during the campaign.
 
 The main story contains **40 objectives across 10 acts**, beginning in Moonmere and ending inside the Ember Crown itself.
 
 ## World
 
-Explore 18 connected maps, including seven major settlements:
+Explore 31 connected maps. The main route passes through these 18 areas.
 
 1. Moonmere Village
 2. Whisperwood
@@ -33,7 +33,25 @@ Explore 18 connected maps, including seven major settlements:
 17. Ashen Citadel
 18. Crown Core
 
-Maps include detailed pixel scenery such as docks, wells, bridges, fountains, market carts, shrines, mine rails, crystals, hot springs, observatories, floating ruins, throne rooms, and crown-fire.
+Reedwater Reach, Lanternwood, and Hollow Crown Ruins are accessible early. Later expeditions lead to Thornwatch, the floodgates, Drowned Abbey, Ember Quarry, Sandscript Archive, and Whitewatch Pass. Some passages open after a successful field decision or a victory over the local guardian. Certain decisions offer a guaranteed outcome in exchange for gold or supplies.
+
+## Field tools
+
+Open **Field tools** in combat. Each tool costs Stamina and spends a turn.
+
+- Throw an oil barrel, then ignite it with a spark, a fire attack, or a Crown Bomb. The blast leaves burning ground.
+- Douse the enemy to clear burning ground. Arcane attacks shock a soaked enemy, frost binds it, and fire creates a steam veil that grants advantage on the next weapon attack.
+- Set a snare to stop a physical strike or weaken an ultimate. Read the enemy's intent to time it.
+
+## After the ending
+
+Open **Trials** after sealing the Crown.
+
+- **Echo Hunt** rotates through champions and arenas.
+- **Lantern Gauntlet** carries Health and Mana through three fights. Limited rests consume rations.
+- **Conclave of the Roads** requires two favorable rulings across three hearings. Choose between ability checks and spending resources to guarantee some outcomes.
+
+Trial records and progress between rounds are saved locally.
 
 ## Playable jobs
 
@@ -129,7 +147,7 @@ The included workflow deploys the static game automatically. The public address 
 
 ## Save compatibility
 
-This edition writes save format version 10 and automatically migrates compatible version 3-9 saves from earlier editions (Campaign Master, Codex, Ascendant, and later). Newer fields (Stamina, weapon affixes, talents, runestones, skill sigils, and so on) are filled in automatically when an older compatible save is loaded.
+The game writes save format version 11 and loads compatible saves from versions 3 through 11. Older saves start with undiscovered expeditions and empty Trial records. A save that has already sealed the Crown can open Trials immediately.
 
 ## License
 

@@ -13,7 +13,7 @@
   <meta property="og:title" content="Emberfall: Crown of Seven Roads" />
   <meta property="og:description" content="Build a hero and companion party, roll checks, read enemy intent, exploit weaknesses, ready class reactions, survive multi-phase bosses, and uncover rare relics across a long fantasy campaign." />
   <meta property="og:image" content="assets/promo.png" />
-  <title>Emberfall: Blackstar 2D Ascendant v15</title>
+  <title>Emberfall: Crown of Seven Roads</title>
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" href="assets/icon-192.png" sizes="192x192" />
   <link rel="apple-touch-icon" href="assets/icon-192.png" />
@@ -24,6 +24,7 @@
   <link rel="stylesheet" href="modern2d.css" />
   <link rel="stylesheet" href="cinematic2d-v13.css" />
   <link rel="stylesheet" href="cinematic2d-v14.css" />
+  <link rel="stylesheet" href="expedition.css" />
 </head>
 <body>
   <main class="game-shell" aria-label="Emberfall browser RPG">
@@ -108,22 +109,25 @@
           <span>STA <b id="mobileStaminaText">100/100</b></span>
           <span>G <b id="mobileGoldText">0</b></span>
         </div>
+        <p id="mobileObjective" class="mobile-objective" aria-live="polite"></p>
         <div id="rotateHint" class="rotate-hint" role="status">↻ Landscape gives the best battle view</div>
         <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
         <section id="titleScreen" class="overlay title-screen">
-          <div class="rune">✦</div>
-          <p class="eyebrow">BLACKSTAR 2D ASCENDANT · CINEMATIC DARK-FANTASY ACTION RPG</p>
+          <div class="title-language" aria-label="Language"><button type="button" data-language="th">ไทย</button><button type="button" data-language="en">English</button></div>
+          <p class="eyebrow">CROWN OF SEVEN ROADS</p>
           <h2>EMBERFALL</h2>
-          <p class="tagline">Lead a hero-and-companion party through a three-hour dark-fantasy campaign. Read a two-step enemy intent timeline, build temporary Ward barriers, command your companion through Assault, Guardian, or Support doctrine, socket rare Skill Sigils, break enemy posture, execute openings, and hunt Nemesis loot across villages, ruins, temples, frozen roads, and the burning Crown Core.</p>
+          <p class="tagline">Choose your path. Gather your party. Explore a world on the edge of darkness.</p>
           <div class="difficulty-picker" aria-label="Choose world tier">
             <button class="difficulty-card" data-difficulty="explorer" type="button"><small>TIER I</small><strong>EXPLORER</strong><span>Story-forward · softer enemies · standard loot</span></button>
             <button class="difficulty-card selected" data-difficulty="adventurer" type="button"><small>TIER II</small><strong>ADVENTURER</strong><span>Balanced campaign · intended first run</span></button>
             <button class="difficulty-card" data-difficulty="veteran" type="button"><small>TIER III</small><strong>VETERAN</strong><span>Harder enemies · more elites · better rewards</span></button>
             <button class="difficulty-card nightmare" data-difficulty="nightmare" type="button"><small>TIER IV</small><strong>NIGHTMARE</strong><span>Nemesis-heavy · lethal bosses · richest loot</span></button>
           </div>
-          <button id="startBtn" class="pixel-button primary" type="button">NEW ADVENTURE</button>
-          <button id="continueBtn" class="pixel-button" type="button">CONTINUE</button>
+          <div class="title-actions">
+            <button id="startBtn" class="pixel-button primary" type="button">NEW ADVENTURE</button>
+            <button id="continueBtn" class="pixel-button" type="button">CONTINUE</button>
+          </div>
           <p class="controls-note desktop-note">Arrow keys / WASD · Space/Enter interact · G gear · C character sheet · M mute</p>
           <p class="controls-note mobile-note">Use the touch pad, swipe the map, or tap ACT. Install to your home screen for fullscreen offline play.</p>
         </section>
@@ -170,13 +174,6 @@
               <div id="eliteBadge" class="elite-badge hidden">ELITE · UNKNOWN</div>
               <div id="initiativeTrack" class="initiative-track" aria-label="Initiative order"></div>
               <div class="versus-rune">✦</div>
-              <div class="tabletop-combat-hud"><div id="battleD20" class="d20-token"><span>20</span></div><div class="roll-readout"><small id="rollLabel">INITIATIVE</small><strong id="rollText">—</strong></div><div class="armor-readout"><small>ARMOR CLASS</small><strong id="armorClassText">10</strong></div></div>
-              <div class="combat-rules-row"><span id="battlePhaseText" class="phase-badge">PHASE I</span><span id="enemyAffinityText" class="affinity-chip">AFFINITY · UNKNOWN</span><span id="difficultyBattleText" class="tier-chip">TIER II</span></div>
-              <div id="environmentCard" class="environment-card"><small>BATTLEFIELD</small><strong>READING TERRAIN...</strong><span>Interactive terrain can change a fight.</span></div>
-              <div id="surfaceChip" class="surface-chip dormant"><small>SURFACE</small><strong>STABLE GROUND</strong><span>No persistent field effect.</span></div>
-              <div id="companionBattleChip" class="companion-battle-chip">SOLO ADVENTURER</div>
-              <div class="battle-readouts"><div><span>CHAIN</span><strong id="comboText">x0</strong></div><div><span>MOMENTUM</span><strong id="momentumText">0%</strong></div></div>
-              <div class="momentum-meter"><i id="momentumBar"></i></div><div id="stanceText" class="stance-chip">STANCE · BALANCED</div>
             </div>
             <div class="fighter-column enemy-wrap">
               <div id="enemySprite" class="enemy-sprite slime" aria-hidden="true"><span></span></div>
@@ -213,7 +210,30 @@
               <button id="reactionBtn" class="pixel-button reaction-button" data-action="reaction" type="button">CLASS REACTION</button>
               <button id="positionBtn" class="pixel-button position-button" data-action="position" type="button">POSITION · MID</button>
               <button id="environmentBtn" class="pixel-button environment-button" data-action="environment" type="button">USE ENVIRONMENT</button>
-            </div><p class="battle-tip">1 Attack · 2/3 Skills · Q Weapon Technique · 4 Guard · 5 Potion · 6 Bomb · 7 Burst · 8 Stance · 9 Inspiration · 0 Dodge · P Parry · X Execute · E Environment · cycle PARTY doctrine without spending a turn · read NOW/NEXT intent and break posture before committing</p>
+            </div>
+            <details class="field-tools">
+              <summary>Field tools</summary>
+              <p id="oilStatus" role="status" aria-live="polite">Use the surroundings to create an opening.</p>
+              <div class="field-tool-actions">
+                <button id="oilBtn" class="pixel-button" data-action="oil" type="button">THROW OIL</button>
+                <button id="igniteBtn" class="pixel-button" data-action="ignite" type="button">IGNITE</button>
+                <button id="douseBtn" class="pixel-button" data-action="douse" type="button">THROW WATER</button>
+                <button id="snareBtn" class="pixel-button" data-action="snare" type="button">SET SNARE</button>
+              </div>
+            </details>
+            <details class="battle-details">
+              <summary>Tactical details</summary>
+              <div class="battle-details-grid">
+                <div class="tabletop-combat-hud"><div id="battleD20" class="d20-token"><span>20</span></div><div class="roll-readout"><small id="rollLabel">INITIATIVE</small><strong id="rollText">—</strong></div><div class="armor-readout"><small>ARMOR CLASS</small><strong id="armorClassText">10</strong></div></div>
+                <div class="combat-rules-row"><span id="battlePhaseText" class="phase-badge">PHASE I</span><span id="enemyAffinityText" class="affinity-chip">AFFINITY · UNKNOWN</span><span id="difficultyBattleText" class="tier-chip">TIER II</span></div>
+                <div id="environmentCard" class="environment-card"><small>BATTLEFIELD</small><strong>READING TERRAIN...</strong><span>Interactive terrain can change a fight.</span></div>
+                <div id="surfaceChip" class="surface-chip dormant"><small>SURFACE</small><strong>STABLE GROUND</strong><span>No persistent field effect.</span></div>
+                <div id="companionBattleChip" class="companion-battle-chip">SOLO ADVENTURER</div>
+                <div class="battle-readouts"><div><span>CHAIN</span><strong id="comboText">x0</strong></div><div><span>MOMENTUM</span><strong id="momentumText">0%</strong></div></div>
+                <div class="momentum-meter"><i id="momentumBar"></i></div><div id="stanceText" class="stance-chip">STANCE · BALANCED</div>
+              </div>
+              <p class="battle-tip">1 Attack · 2/3 Skills · Q Weapon Technique · 4 Guard · 5 Potion · 6 Bomb · 7 Burst · 8 Stance · 9 Inspiration · 0 Dodge · P Parry · X Execute · E Environment · cycle PARTY doctrine without spending a turn · read NOW/NEXT intent and break posture before committing</p>
+            </details>
           </div>
         </section>
 
@@ -320,12 +340,17 @@
     </section>
 
     <footer>
-      <span>18 maps · audited painterly 2D · responsive combat · tactical AI · safe saves · optimized rendering · tap/click pathfinding · buffered combat · dynamic lighting/fog · reactive enemies · 7 jobs · 4 companions · Hunt Chains · deep loot · 29 weapons.</span>
       <span>Play time: <strong id="playTimeText">00:00</strong> · Progress saves locally.</span>
     </footer>
   </main>
 
+  <script src="locale-th.js"></script>
+  <script src="locale-combat.js"></script>
+  <script src="locale-frontier.js"></script>
+  <script src="locale-expansion.js"></script>
+  <script src="i18n.js"></script>
   <script src="reforged-ui.js"></script>
+  <script src="campaign-expansion.js"></script>
   <script src="game.js"></script>
   <script src="mobile.js"></script>
   <script src="renderer2d-v14.js"></script>

@@ -7,6 +7,7 @@ on:
       - '*.js'
       - '*.css'
       - '*.webmanifest'
+      - 'tests/expansion-content.cjs'
       - '.github/workflows/validate-2d.yml'
   pull_request:
     paths:
@@ -14,6 +15,7 @@ on:
       - '*.js'
       - '*.css'
       - '*.webmanifest'
+      - 'tests/expansion-content.cjs'
 
 permissions:
   contents: read
@@ -34,6 +36,13 @@ jobs:
           node --check combat-fx2d.js
           node --check actionrpg2d.js
           node --check service-worker.js
+          node --check i18n.js
+          node --check locale-th.js
+          node --check locale-combat.js
+          node --check locale-frontier.js
+          node --check locale-expansion.js
+          node --check campaign-expansion.js
+          node tests/expansion-content.cjs
 
       - name: Manifest and 2D runtime audit
         run: |
@@ -55,6 +64,8 @@ jobs:
               assert token in html, f'missing {token} from index.html'
           for token in ['renderer2d-v14.js','cinematic2d-v14.css','combat-fx2d.js','actionrpg2d.js']:
               assert token in sw, f'missing {token} from service worker'
+          for token in ['i18n.js','locale-th.js','locale-combat.js','locale-frontier.js','locale-expansion.js','campaign-expansion.js','expedition.css','assets/emberfall-valley.webp']:
+              assert token in sw and Path(token).is_file(), f'missing offline asset {token}'
 
           assert 'cinematic2d-v13.js' not in html, 'redundant v13 cinematic JS returned to runtime'
           assert 'cinematic2d-v13.js' not in sw, 'redundant v13 cinematic JS returned to cache'
@@ -71,7 +82,7 @@ jobs:
             'responsive turn handoff':'setTimeout(enemyTurn,390)' in game,
             'safe backup saves':'SAVE_BACKUP_KEY' in game and 'version:11' in game and 'localStorage.removeItem(SAVE_BACKUP_KEY)' in game,
             'bridge lock state':'battleLocked: !!state.battleLocked' in game and 'timingActive: !!state.timingActive' in game,
-            'bridge world interactables':'chests:' in game and 'nodes:' in game and 'unlocked:state.questStage>=(e.minStage||0)' in game,
+            'bridge world interactables':'chests:' in game and 'nodes:' in game and 'unlocked:exitUnlocked(state.location,e)' in game,
             'legacy renderer throttled':'lastLegacyMapFrame' in game,
             'hidden menu work removed':"if(!ui.gear.classList.contains('hidden'))renderGear()" in game,
             'accepted action events':'const commitAction=' in game,

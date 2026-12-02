@@ -12,6 +12,7 @@
   const SAVE_KEY = 'emberfall-save-v3';
   const SAVE_BACKUP_KEY = 'emberfall-save-backup-v15';
   const FINAL_STAGE = 39;
+  const expansion = window.EmberfallExpansion || {locations:{}, encounters:{}, enemies:{}, links:[], trials:[]};
 
   const ui = {
     title: document.getElementById('titleScreen'), jobScreen: document.getElementById('jobScreen'), jobGrid: document.getElementById('jobGrid'),
@@ -116,6 +117,90 @@
     ]}
   ];
 
+  const FRONTIER_ENCOUNTERS = {
+    'drifting-ferry': {
+      id: 'drifting-ferry', title: 'The Drifting Ferry',
+      text: 'The ferry rope is tearing free. A ferryman grips the railing as his cargo slides toward the current.',
+      approaches: [
+        {
+          id: 'haul', label: 'Haul the ferry ashore', ability: 'str', dc: 11,
+          detail: 'Rescue the ferryman for 2 potions and 2 Renown. A bad pull can injure you.',
+          success: 'The ferryman steps onto dry land and shares two healing potions.',
+          fail: 'The rope snaps against your arm. The ferryman reaches a sandbar downstream.',
+          reward: { potions: 2, renown: 2 }, harm: .10
+        },
+        {
+          id: 'cargo', label: 'Leap aboard to catch the cargo', ability: 'dex', dc: 13,
+          detail: 'Save the cargo for 34 gold and 1 bomb. A missed jump can injure you.',
+          success: 'The ferryman steers into the reeds while you secure the cargo. He pays your share.',
+          fail: 'You catch the railing, but the cargo disappears into the river.',
+          reward: { gold: 34, bombs: 1 }, harm: .08
+        },
+        {
+          id: 'shallows', label: 'Guide him through the shallows', ability: 'wis', dc: 12,
+          detail: 'Read the river for 2 rations, 1 Inspiration, and 1 Renown. Failure costs the cargo.',
+          success: 'The ferryman follows your directions into still water and offers his spare supplies.',
+          fail: 'You mistake the current. He gets ashore, but the ferry drifts away.',
+          reward: { rations: 2, inspiration: 1, renown: 1 }
+        }
+      ]
+    },
+    'lost-lanterns': {
+      id: 'lost-lanterns', title: 'The Keeper of Lanterns',
+      text: 'A veiled keeper tends the lights of travelers who never returned. One lantern burns cold beside a lost pack.',
+      approaches: [
+        {
+          id: 'blessing', label: 'Ask for the keeper’s blessing', ability: 'cha', dc: 12,
+          detail: 'Earn a fortune coin, 1 Inspiration, and 2 Renown. Failure ends the conversation.',
+          success: 'The keeper recognizes your respect and presses a silver fortune coin into your hand.',
+          fail: 'The keeper shakes her head and disappears between the trees.',
+          reward: { relic: 'mooncoin', inspiration: 1, renown: 2 }
+        },
+        {
+          id: 'relight', label: 'Relight the cold lantern', ability: 'wis', dc: 12,
+          detail: 'Guide a lost traveler home for 2 potions and 1 Renown. Failure risks a cold burn.',
+          success: 'The light leads a lost traveler back to the path. They offer two potions in thanks.',
+          fail: 'The pale flame bites your fingers before fading into the fog.',
+          reward: { potions: 2, renown: 1 }, harm: .06
+        },
+        {
+          id: 'pack', label: 'Retrieve the pack', ability: 'dex', dc: 14,
+          detail: 'Recover 40 gold and 1 potion. A misstep can hurt you.',
+          success: 'You recover the pack intact before its lantern goes dark.',
+          fail: 'A root catches your foot. The pack sinks into the mire.',
+          reward: { gold: 40, potions: 1 }, harm: .12
+        }
+      ]
+    },
+    'cracked-seal': {
+      id: 'cracked-seal', title: 'The Cracked Seal',
+      text: 'A silver ward trembles above an abandoned tomb. A brooch holds the seal together, beside offerings left by the last watch.',
+      approaches: [
+        {
+          id: 'mend', label: 'Mend the silver ward', ability: 'int', dc: 13,
+          detail: 'Repair the ward for a Wardstone Brooch and 2 Renown. Backlash can injure you.',
+          success: 'Your new rune steadies the tomb. The old Wardstone Brooch comes free.',
+          fail: 'The rune folds in on itself and sends you reeling. The tomb falls silent.',
+          reward: { relic: 'wardstone', renown: 2 }, harm: .10
+        },
+        {
+          id: 'hold', label: 'Hold the ward open', ability: 'con', dc: 13,
+          detail: 'Endure the cold for 45 gold and 2 potions. The ward can drain your strength.',
+          success: 'You hold the trembling ward long enough for your companion to gather the offerings.',
+          fail: 'The ward drains your strength and closes over the offerings.',
+          reward: { gold: 45, potions: 2 }, harm: .10
+        },
+        {
+          id: 'slip', label: 'Slip through the cracks', ability: 'dex', dc: 15,
+          detail: 'Risk a tight opening for 65 gold and 2 bombs. Failure can badly injure you.',
+          success: 'You snatch a coffer from the tomb just before the ward closes.',
+          fail: 'The shifting stone catches your shoulder. You retreat empty-handed.',
+          reward: { gold: 65, bombs: 2 }, harm: .16
+        }
+      ]
+    }
+  };
+
   const WEAPONS = {
     travelerBlade: { name: "Traveler's Blade", type: 'sword', power: 2, price: 0, desc: 'A dependable road-worn sword.' },
     ashwoodStaff: { name: 'Ashwood Staff', type: 'staff', power: 2, price: 0, desc: 'Warm wood that carries simple spells.' },
@@ -172,8 +257,8 @@
     desert:{name:'Buried Brazier',desc:'Expose an ember vent and ignite the battlefield.',kind:'damage',type:'fire'},
     oasis:{name:'Healing Spring',desc:'Draw from the spring to recover HP and MP.',kind:'heal',type:'radiant'},
     glass:{name:'Prism Pylon',desc:'Overcharge a mirror pylon for arcane damage and advantage.',kind:'arcane',type:'arcane'},
-    snow:{name:'Avalanche Shelf',desc:'Break a snow shelf to stagger and chill the foe.',kind:'control',type:'physical'},
-    iceCave:{name:'Crystal Cluster',desc:'Shatter a crystal vein for piercing arcane damage.',kind:'arcane',type:'arcane'},
+    snow:{name:'Avalanche Shelf',desc:'Break a snow shelf to stagger and chill the foe.',kind:'control',type:'frost'},
+    iceCave:{name:'Crystal Cluster',desc:'Shatter a frozen crystal vein to chill the foe.',kind:'control',type:'frost'},
     starCity:{name:'Astral Lens',desc:'Focus starlight to restore mana and empower the next attack.',kind:'mana',type:'arcane'},
     sky:{name:'Storm Conductor',desc:'Ground a lightning arc through the enemy for huge stagger.',kind:'arcane',type:'arcane'},
     citadel:{name:'Crownfire Brazier',desc:'Turn the citadel flame against its guardian.',kind:'damage',type:'fire'},
@@ -262,6 +347,9 @@
   const ENEMY_TYPES = {
     mossSlime: { name: 'Moss Slime', hp: 25, attack: 6, exp: 14, gold: [7, 12], sprite: 'slime', intro: 'A crown-marked Moss Slime bubbles from the grass!' },
     thornWolf: { name: 'Thorn Wolf', hp: 42, attack: 8, exp: 23, gold: [10, 17], sprite: 'wolf', intro: 'A Thorn Wolf lunges from the whispering brush!' },
+    reedSkulk: { name: 'Reed Skulk', hp: 22, attack: 5, exp: 10, gold: [5, 9], sprite: 'slime', intro: 'A Reed Skulk surges from under the water.' },
+    lanternStalker: { name: 'Lantern Stalker', hp: 30, attack: 7, exp: 13, gold: [7, 11], sprite: 'wolf', intro: 'A Lantern Stalker slips out of the fog.' },
+    oathEcho: { name: 'Oathbound Echo', hp: 36, attack: 8, exp: 16, gold: [8, 14], sprite: 'wraith', intro: 'An Oathbound Echo rises between the fallen stones.' },
     sewerRat: { name: 'Gloom Rat', hp: 48, attack: 9, exp: 27, gold: [12, 20], sprite: 'rat', intro: 'A giant Gloom Rat bares iron teeth!' },
     sludge: { name: 'Living Sludge', hp: 54, attack: 10, exp: 30, gold: [13, 22], sprite: 'slime', intro: 'The sewer water rises into a Living Sludge!' },
     sewerTyrant: { name: 'Sewer Tyrant', hp: 145, attack: 14, exp: 85, gold: [55, 75], sprite: 'rat boss', boss: true, intro: 'The Sewer Tyrant crashes through the floodgate!' },
@@ -309,7 +397,7 @@
   const locations = {
     moonmere: {
       name: 'Moonmere Village', short: 'MOONMERE VILLAGE', subtitle: 'A lakeside village of gardens, docks, and old bells.', biome: 'grass', start: { x: 2, y: 8 },
-      map: ['WWWWWWWWWWWWWWWW','WGGGTTGGGGTTGGGW','WGGGBBGGGGGGBBGW','WGGGBBGPPGGGBBGW','WGGGGGGPPGGGGGGW','WTTGGGGPPGGTTGGW','WGGGGGGPPGGGGGGW','WGGTTGGPPGGTTGGW','WGGGGGGPPGGGGGGP','WGGGWWGPPGTTGGGP','WGGGWWGGGGGGGGGP','WWWWWWWWWWWWWWWW'],
+      map: ['WWWWWWWPWWWWWWWW','WGGGTTGPGGTTGGGW','WGGGBBGPGGGGBBGW','WGGGBBGPPGGGBBGW','WGGGGGGPPGGGGGGW','WTTGGGGPPGGTTGGW','WGGGGGGPPGGGGGGW','PPGTTGGPPGGTTGGW','WGGGGGGPPGGGGGGP','WGGGWWGPPGTTGGGP','WGGGWWGGGGGGGGGP','WWWWWWWWWWWWWWWW'],
       npcs: [
         { id: 'mira', x: 7, y: 5, name: 'Elder Mira', role: 'mira', colors: ['#d9d4d8','#efb988','#684b89','#ce8bea'] },
         { id: 'bram', x: 13, y: 7, name: 'Bram the Smith', role: 'weaponShop', shop: 'moonForge', colors: ['#4c271b','#c9865b','#553c31','#c95e3c'] },
@@ -325,7 +413,68 @@
       enemies: [
         { id:'moss-1',x:3,y:1,type:'mossSlime',minStage:1 },{ id:'moss-2',x:10,y:2,type:'mossSlime',minStage:1 },{ id:'moss-3',x:5,y:7,type:'mossSlime',minStage:1 },{ id:'moss-4',x:13,y:9,type:'mossSlime',minStage:1 },{ id:'moss-5',x:13,y:8,type:'mossSlime',minStage:1 }
       ],
-      exits: [{ x:15,y:9,target:'whisperwood',targetPos:{x:1,y:6},minStage:3,label:'EAST ROAD',locked:'Captain Talia keeps the east road closed until Moonmere is safe.' }]
+      exits: [
+        {x:15,y:9,target:'whisperwood',targetPos:{x:1,y:6},minStage:3,label:'EAST ROAD',locked:'Captain Talia keeps the east road closed until Moonmere is safe.'},
+        {x:0,y:7,target:'reedwater',targetPos:{x:14,y:6},label:'Reedwater Reach'},
+        {x:7,y:0,target:'lanternwood',targetPos:{x:8,y:10},label:'Lanternwood'}
+      ]
+    },
+    reedwater: {
+      name: 'Reedwater Reach', short: 'Reedwater Reach', biome: 'marsh', start: {x:14,y:6},
+      subtitle: 'Follow the boardwalks to the ferry landing or take the old stairs to the ruins.',
+      frontierEvent: 'drifting-ferry',
+      map: [
+        'WWWWWWWPWWWWWWWW','WGGWWGGPGGGWWWWW','WGGWWGGPGGGWWGGW',
+        'WGGHHGGPGGGHHGGW','WGGHHGPPPGGHHGGW','WGGGGGPPPGGGGGGW',
+        'WPPPPPPPPPPPPPPP','WGGGGGPPPGGGGGGW','WGGHHGGPGGGHHGGW',
+        'WGGWWGGGGGGWWGGW','WGGWWGGGGGGWWGGW','WWWWWWWWWWWWWWWW'
+      ],
+      npcs: [], chests: [], shrine: {x:12,y:5},
+      nodes: [{id:'drifting-ferry',x:4,y:6,type:'encounter'},{id:'reedwater-herb',x:3,y:3,type:'herb'}],
+      decor: [{x:4,y:6,type:'dock'},{x:5,y:6,type:'dock'},{x:7,y:3,type:'sign'},{x:12,y:5,type:'flowers'}],
+      enemies: [{id:'reedwater-skulk',x:6,y:8,type:'reedSkulk'}],
+      exits: [
+        {x:15,y:6,target:'moonmere',targetPos:{x:1,y:7},label:'MOONMERE'},
+        {x:7,y:0,target:'hollowCrown',targetPos:{x:8,y:10},label:'Hollow Crown Ruins'}
+      ]
+    },
+    lanternwood: {
+      name: 'Lanternwood', short: 'Lanternwood', biome: 'forest', start: {x:8,y:10},
+      subtitle: 'Old lamps illuminate a forest trail. The western path descends to the ruins.',
+      frontierEvent: 'lost-lanterns',
+      map: [
+        'TTTTTTTTTTTTTTTT','TTGGGGTTGGGGGGTT','TGGTTGGGGTTGGGGT',
+        'TGGGGGGGGGGGGGGT','TGTTGGGPPGGTTGGT','PPPPPPPPPPPGGGGT',
+        'TGGGTTGPPGGTTGGT','TGGGGGGPPGGGGGGT','TGGTTGGPPGGTTGGT',
+        'TGGGGGGPPGGGGGGT','TTGGGGGPPGGGGGTT','TTTTTTTTPTTTTTTT'
+      ],
+      npcs: [], chests: [], shrine: {x:10,y:8},
+      nodes: [{id:'lost-lanterns',x:10,y:5,type:'encounter'},{id:'lanternwood-herb',x:13,y:3,type:'herb'}],
+      decor: [{x:7,y:8,type:'lamp'},{x:9,y:6,type:'lamp'},{x:10,y:5,type:'lamp'},{x:11,y:6,type:'mushrooms'}],
+      enemies: [{id:'lanternwood-stalker',x:5,y:3,type:'lanternStalker'}],
+      exits: [
+        {x:8,y:11,target:'moonmere',targetPos:{x:7,y:1},label:'MOONMERE'},
+        {x:0,y:5,target:'hollowCrown',targetPos:{x:14,y:5},label:'Hollow Crown Ruins'}
+      ]
+    },
+    hollowCrown: {
+      name: 'Hollow Crown Ruins', short: 'Hollow Crown Ruins', biome: 'dungeon', start: {x:8,y:10},
+      subtitle: 'A broken watchtower shelters an old tomb between the forest and the reed beds.',
+      frontierEvent: 'cracked-seal',
+      map: [
+        'WWWWWWWWWWWWWWWW','WDDDDDDDDDDDDDDW','WDDWWDDDDDDWWDDW',
+        'WDDWWDDDDDDWWDDW','WDDDDDDDDDDDDDDW','WDDDPPPPPPPPPPPP',
+        'WDDWWWWPPWWWWDDW','WDDDDDDPPDDDDDDW','WDDWWDDPPDDWWDDW',
+        'WDDDDDDPPDDDDDDW','WDDDDDDPPDDDDDDW','WWWWWWWWPWWWWWWW'
+      ],
+      npcs: [], chests: [], shrine: null,
+      nodes: [{id:'cracked-seal',x:8,y:2,type:'encounter'}],
+      decor: [{x:8,y:2,type:'obelisk'},{x:6,y:4,type:'ruin'},{x:9,y:4,type:'ruin'},{x:6,y:9,type:'brazier'}],
+      enemies: [{id:'hollow-crown-echo',x:7,y:3,type:'oathEcho'}],
+      exits: [
+        {x:8,y:11,target:'reedwater',targetPos:{x:7,y:1},label:'Reedwater Reach'},
+        {x:15,y:5,target:'lanternwood',targetPos:{x:1,y:5},label:'Lanternwood'}
+      ]
     },
     whisperwood: {
       name: 'Whisperwood', short: 'WHISPERWOOD', subtitle: 'A vast living forest crossed by bridges and ranger trails.', biome: 'forest', start:{x:1,y:6},
@@ -502,7 +651,7 @@
     },
     citadel: {
       name:'Ashen Citadel',short:'ASHEN CITADEL',subtitle:'The ruined royal capital where crown-fire still patrols empty halls.',biome:'citadel',start:{x:1,y:9},
-      map:['WWWWWWWWPWWWWWWW','WDDDDDDDDDDDDDDW','WDDWWDDDDDDWWDDW','WDDWWDDWWDDWWDDW','WDDDDDDWWDDDDDDW','PDDWWDDDDDDWWDDW','WDDWWWWDDWWWWDDW','WDDDDDDDDDDDDDDW','WDDWWDDWWDDWWDDW','PDDDDDDDDDDDDDDW','WDDDDDDDDDDDDDDW','WWWWWWWWWWWWWWWW'],
+      map:['WWWWWWWWPWWWWWWW','WDDDDDDDDDDDDDDW','WDDWWDDDDDDWWDDW','WDDWWDDWWDDWWDDW','WDDDDDDWWDDDDDDW','PDDWWDDDDDDWWDDW','WDDWWWWDDWWWWDDW','WDDDDDDDDDDDDDDW','WDDWWDDWDDDWWDDW','PDDDDDDDDDDDDDDW','WDDDDDDDDDDDDDDW','WWWWWWWWWWWWWWWW'],
       npcs:[{id:'cael',x:6,y:9,name:'Prince Cael',role:'cael',colors:['#c7d1dd','#b9c2cf','#4d5375','#7fc7dc']}],
       chests:[{id:'citadel-chest',x:13,y:9,reward:{gold:450,potions:7,bombs:6},text:'The last royal armory grants 450 gold and phoenix supplies.'}],
       nodes:[{id:'citadel-lore',x:2,y:2,type:'lore',text:'Tablet XIX: Malachar did not seek power. He sought a world that could never surprise him.'}],
@@ -521,12 +670,29 @@
     }
   };
 
+  Object.assign(FRONTIER_ENCOUNTERS,expansion.encounters);
+  Object.assign(ENEMY_TYPES,expansion.enemies);
+  Object.assign(locations,expansion.locations);
+  for (const {from,exit} of expansion.links) {
+    const location = locations[from];
+    const row = location.map[exit.y];
+    location.map[exit.y] = row.slice(0,exit.x) + 'P' + row.slice(exit.x+1);
+    location.exits.push(exit);
+  }
+  const TRIALS = new Map(expansion.trials.map(trial => [trial.id,trial]));
   const TOTAL_LORE = Object.values(locations).reduce((sum, loc) => sum + loc.nodes.filter(node => node.type === 'lore').length, 0);
 
   const initialSideQuests = () => Object.fromEntries(Object.keys(SIDE_QUESTS).map(id => [id, { status: 'available' }]));
   const initialState = () => ({
     started: false,
     location: 'moonmere',
+    visitedLocations: ['moonmere'],
+    frontierResults: {},
+    trialRecords: {},
+    trialRun: null,
+    battleTools: null,
+    bondedLocations: [],
+    roadEventPhase: 'ready',
     player: {
       x: 2, y: 8, facing: 'down', job: null,
       hp: 40, maxHp: 40, mp: 14, maxMp: 14, stamina: 100, maxStamina: 100,
@@ -548,6 +714,7 @@
   let toastTimer = null;
   let lastMove = 0;
   let sessionStartedAt = Date.now();
+  let roadEventTimer = null;
   let lastClockSecond = -1;
   let lastLegacyMapFrame = 0;
   let pendingDifficulty = 'adventurer';
@@ -604,29 +771,247 @@
   function enemyTargetArmor(){const e=state.battleEnemy;if(!e)return 10;return Math.max(7,e.armor-(state.battleSurface?.type==='arcane'?1:0));}
   function surfaceAccuracyPenalty(){return state.battleSurface?.type==='physical'?-1:0;}
   function totalAttack() { return state.player.baseAttack + equippedWeapon().power; }
-  function tileAt(x, y) { return currentLocation().map[y]?.[x] || 'W'; }
   function isEnemyVisible(enemy) { return !enemy.defeated && state.questStage >= (enemy.minStage || 0) && state.questStage <= (enemy.maxStage ?? FINAL_STAGE); }
-  function isNodeVisible(node) { return !node.collected; }
-  function menusOpen() { const settings=document.getElementById('settingsScreen'); return !ui.gear.classList.contains('hidden') || !ui.sheet.classList.contains('hidden') || !ui.shop.classList.contains('hidden') || !ui.jobScreen.classList.contains('hidden') || !ui.companionScreen.classList.contains('hidden') || !ui.eventScreen.classList.contains('hidden') || !ui.camp.classList.contains('hidden') || !ui.build.classList.contains('hidden') || !!(settings&&!settings.classList.contains('hidden')); }
+  function isNodeVisible(node) { return !node.collected && !state.frontierResults[node.id]; }
+  function isVisible(element) { return !!element && !element.classList.contains('hidden'); }
+  function atlasOpen() { return isVisible(document.getElementById('atlasScreen')); }
+  function trialsScreen() { return document.getElementById('trialsScreen'); }
+  function menusOpen(ignoreAtlas=false,ignoreTrials=false) {
+    return [ui.gear, ui.sheet, ui.shop, ui.jobScreen, ui.companionScreen, ui.eventScreen, ui.camp, ui.build, document.getElementById('settingsScreen')].some(isVisible)
+      || (!ignoreTrials && isVisible(trialsScreen()))
+      || (!ignoreAtlas && atlasOpen());
+  }
+  function canExplore(ignoreAtlas=false,ignoreTrials=false) {
+    return !!(state.started && state.player.job && state.companion && !state.inBattle)
+      && (ignoreTrials || !state.trialRun)
+      && !isVisible(ui.title) && !isVisible(ui.dialogue) && !isVisible(ui.ending) && !menusOpen(ignoreAtlas,ignoreTrials);
+  }
 
+  function exitUnlocked(from,exit) {
+    if (state.questStage<(exit.minStage || 0)) return false;
+    if (!exit.requires && !exit.requiresEnemy) return true;
+    const resolved = exit.requires && state.frontierResults[exit.requires]?.outcome==='secured';
+    const cleared = exit.requiresEnemy && locations[from].enemies.some(enemy => enemy.id===exit.requiresEnemy && enemy.defeated);
+    return !!(resolved || cleared);
+  }
 
-  // Public read-only presentation bridge used by the modern 2D renderer and input layer.
+  function reachableLocations() {
+    const reachable = new Set([state.location]);
+    // New entries added to a Set during iteration are visited in insertion order.
+    for (const id of reachable) {
+      for (const exit of locations[id].exits) {
+        if (exitUnlocked(id,exit)) reachable.add(exit.target);
+      }
+    }
+    return reachable;
+  }
+
+  function atlasDestinationAvailable(id, reachable) {
+    return id !== state.location && reachable.has(id)
+      && (!!locations[id].frontierEvent || Object.hasOwn(expansion.locations,id) || state.visitedLocations.includes(id));
+  }
+
+  function atlasSnapshot() {
+    const reachable = reachableLocations();
+    const destinations = Object.entries(locations).map(([id, loc]) => {
+      const current = id === state.location;
+      const visited = state.visitedLocations.includes(id);
+      const available = atlasDestinationAvailable(id, reachable);
+      const expedition = Object.hasOwn(expansion.locations,id);
+      const encounters = expedition ? loc.nodes.filter(node => node.type==='encounter') : [];
+      let reason = '';
+      if (current) reason = 'You are here.';
+      else if (!reachable.has(id)) reason = 'A closed passage blocks this route.';
+      else if (!available) reason = 'Discover this area by following the roads.';
+      return {
+        id, name: loc.name, subtitle: loc.subtitle, biome: loc.biome, current, visited, available, reason,
+        kind: loc.frontierEvent || expedition ? 'frontier' : 'story',
+        expedition,
+        objectives: expedition ? {resolved:encounters.filter(node => !!state.frontierResults[node.id]).length,total:encounters.length} : null,
+        encounter: loc.frontierEvent ? state.frontierResults[loc.frontierEvent]?.outcome || 'unresolved' : null
+      };
+    });
+    const routes = Object.entries(locations).flatMap(([from, loc]) => loc.exits.map(exit => ({
+      from, to: exit.target, unlocked: exitUnlocked(from,exit)
+    })));
+    const discoveries = Object.entries(state.frontierResults).map(([id, result]) => {
+      const encounter = FRONTIER_ENCOUNTERS[id];
+      const approach = encounter.approaches.find(entry => entry.id === result.approach);
+      return { id, title: encounter.title, outcome: result.outcome, approach: approach.label };
+    });
+    return { current: state.location, destinations, routes, discoveries };
+  }
+
+  function atlasTravel(id) {
+    if (!atlasOpen() || !canExplore(true) || !atlasDestinationAvailable(id, reachableLocations())) return false;
+    const arrival = safeArrival(id, locations[id].start);
+    if (!arrival) return false;
+    document.getElementById('atlasScreen').classList.add('hidden');
+    travel(id, arrival, false);
+    return true;
+  }
+
+  function trialPlan(trial,variant) {
+    return trial.format==='riddle' ? trial.checks || [trial.check] : trial.variantRounds?.[variant] || trial.rounds;
+  }
+
+  function trialRecord(id) {
+    return state.trialRecords[id] || { wins:0, losses:0, best:0, bestTurns:0 };
+  }
+
+  function trialsSnapshot() {
+    const run = state.trialRun;
+    const available = state.started && state.questStage>=FINAL_STAGE && TRIALS.size>0;
+    let active = null;
+    if (run) {
+      const trial = TRIALS.get(run.id);
+      active = {
+        id:run.id, name:trial.name, format:trial.format, round:run.round+1, phase:run.phase,
+        total:trialPlan(trial,run.variant).length, passed:run.passed, supplies:run.supplies,
+        canRest:mayRestAtTrial()
+      };
+    }
+    return {
+      available, canOpen:available && canExplore(false,true), active,
+      activities:[...TRIALS.values()].map(trial => {
+        const {wins,losses,best,bestTurns} = trialRecord(trial.id);
+        return {
+          id:trial.id, name:trial.name, description:trial.description, format:trial.format,
+          completions:wins, best, record:{wins,losses,bestTurns}
+        };
+      })
+    };
+  }
+
+  function updateTrials(open=false) {
+    if (open) trialsScreen()?.classList.remove('hidden');
+    window.dispatchEvent(new CustomEvent('emberfall:trialschange'));
+  }
+
+  function trialControlsReady() {
+    return state.questStage>=FINAL_STAGE && isVisible(trialsScreen()) && canExplore(false,true);
+  }
+
+  function beginTrial(id) {
+    const trial = TRIALS.get(id);
+    if (!trial || state.trialRun || !trialControlsReady()) return false;
+    const variant = trialRecord(id).wins % (trial.variantRounds?.length || 1);
+    state.trialRun = {id,variant,round:0,phase:'between',passed:0,turns:0,supplies:trial.supply || 0,rested:false};
+    return continueTrial();
+  }
+
+  function continueTrial() {
+    const run = state.trialRun;
+    if (!run || run.phase!=='between' || !trialControlsReady()) return false;
+    const trial = TRIALS.get(run.id);
+    const next = trialPlan(trial,run.variant)[run.round];
+    if (!next) return false;
+    trialsScreen().classList.add('hidden');
+    if (trial.format==='riddle') {
+      run.phase = 'check';
+      openRoadEvent({...FRONTIER_ENCOUNTERS[next], trialCheck:true});
+    } else {
+      run.phase = 'battle';
+      const scale = Math.min(5,Math.floor(trialRecord(run.id).wins/2));
+      startBattle({id:`trial-${run.id}-${run.round}`,type:next,repeatable:true,trial:true,scale});
+    }
+    updateTrials();
+    return true;
+  }
+
+  function mayRestAtTrial() {
+    const run = state.trialRun;
+    const p = state.player;
+    return !!(run && run.phase==='between' && run.round>0 && run.supplies>0 && !run.rested
+      && state.rations>0 && (p.hp<p.maxHp || p.mp<p.maxMp));
+  }
+
+  function restTrial() {
+    if (!trialControlsReady() || !mayRestAtTrial()) return false;
+    state.rations -= 1;
+    state.trialRun.supplies -= 1;
+    state.trialRun.rested = true;
+    const p = state.player;
+    p.hp = Math.min(p.maxHp,p.hp+Math.ceil(p.maxHp*.32));
+    p.mp = Math.min(p.maxMp,p.mp+Math.ceil(p.maxMp*.30));
+    addLog('The party spends one ration to recover between rounds.');
+    updateHud();
+    saveGame(true);
+    updateTrials();
+    return true;
+  }
+
+  function abandonTrial() {
+    if (!state.trialRun || !trialControlsReady()) return false;
+    settleTrial(false);
+    updateTrials();
+    return true;
+  }
+
+  function settleTrial(success) {
+    const run = state.trialRun;
+    const trial = TRIALS.get(run.id);
+    const record = trialRecord(run.id);
+    record.best = Math.max(record.best,trial.format==='riddle'?run.passed:run.round);
+    if (success) {
+      record.wins += 1;
+      if (run.turns && (!record.bestTurns || run.turns<record.bestTurns)) record.bestTurns=run.turns;
+      applyRoadReward(trial.reward);
+      addLog(`Trial complete: ${trial.name}.`,true);
+      showToast('TRIAL COMPLETE');
+    } else {
+      record.losses += 1;
+      addLog(`Trial ended: ${trial.name}.`,true);
+      showToast('TRIAL ENDED');
+    }
+    state.trialRecords[run.id]=record;
+    state.trialRun=null;
+    updateHud();
+    saveGame(true);
+  }
+
+  function finishTrialRound({passed=false, turns=0} = {}) {
+    const run = state.trialRun;
+    const trial = TRIALS.get(run.id);
+    run.round += 1;
+    run.turns += turns;
+    run.passed += Number(passed);
+    run.phase = 'between';
+    run.rested = false;
+    delete run.pending;
+    const total = trialPlan(trial,run.variant).length;
+    if (run.round>=total) settleTrial(trial.format!=='riddle' || run.passed>=Math.ceil(total*2/3));
+    else saveGame(true);
+    updateTrials(true);
+  }
+
+  // Presentation reads copies of core state and requests validated travel through this bridge.
   window.EmberfallBridge = {
+    atlas: atlasSnapshot,
+    travel: atlasTravel,
+    trials: trialsSnapshot,
+    trial: beginTrial,
+    continueTrial,
+    restTrial,
+    abandonTrial,
+    interact: interactWithTarget,
     snapshot: () => {
       const loc = currentLocation();
       const enemy = state.battleEnemy;
       return {
         started: !!state.started,
         location: state.location,
+        atlasOpen: atlasOpen(),
+        canOpenAtlas: canExplore(),
         locationData: {
           name: loc.name, short: loc.short, subtitle: loc.subtitle, biome: loc.biome,
           map: [...loc.map],
           decor: (loc.decor || []).map(d => ({ ...d })),
           npcs: (loc.npcs || []).map(n => ({ id:n.id, x:n.x, y:n.y, name:n.name, role:n.role, colors:[...(n.colors||[])] })),
           enemies: (loc.enemies || []).filter(isEnemyVisible).map(e => ({ id:e.id, x:e.x, y:e.y, type:e.type, defeated:!!e.defeated })),
-          exits: (loc.exits || []).map(e => ({ x:e.x, y:e.y, label:e.label, target:e.target, minStage:e.minStage||0, unlocked:state.questStage>=(e.minStage||0) })),
+          exits: (loc.exits || []).map(e => ({ x:e.x, y:e.y, label:e.label, target:e.target, minStage:e.minStage||0, unlocked:exitUnlocked(state.location,e) })),
           chests: (loc.chests || []).filter(c => !c.opened).map(c => ({ id:c.id, x:c.x, y:c.y })),
-          nodes: (loc.nodes || []).filter(isNodeVisible).map(n => ({ id:n.id, x:n.x, y:n.y, type:n.type })),
+          nodes: (loc.nodes || []).filter(isNodeVisible).map(n => ({ id:n.id, x:n.x, y:n.y, type:n.type, name:FRONTIER_ENCOUNTERS[n.id]?.title })),
           shrine: loc.shrine ? { ...loc.shrine } : null
         },
         heroColors: [...(currentJob().colors || [])],
@@ -644,6 +1029,11 @@
         battleReactionCount: state.battleReactionCount || 0,
         battleLastDamageType: state.battleLastDamageType || '',
         battleSurface: state.battleSurface ? { ...state.battleSurface } : null,
+        battleTools: state.inBattle && state.battleTools ? {
+          coating: activeCoating(),
+          snare: snareArmed(),
+          biome: battleBiome()
+        } : null,
         battleEnemy: enemy ? { id:enemy.id, type:enemy.type, name:enemy.name, hp:enemy.hp, maxHp:enemy.maxHp, attack:enemy.attack, boss:!!enemy.boss, sprite:enemy.sprite, stagger:enemy.stagger, stunned:!!enemy.stunned, broken:!!enemy.broken, intent:enemy.intent, nextIntent:enemy.nextIntent, phase:enemy.phase, elite:enemy.elite, elite2:enemy.elite2 } : null,
         battleLog: ui.battleLog?.textContent || '',
         questStage: state.questStage
@@ -651,11 +1041,29 @@
     }
   };
 
-  function isBlocked(x, y) {
+  function isBlockedAt(loc, x, y) {
     if (x < 0 || y < 0 || x >= COLS || y >= ROWS) return true;
-    const tile = tileAt(x, y);
+    const tile = loc.map[y]?.[x] || 'W';
     if (['W', 'T', 'B', 'R', 'M', 'L'].includes(tile)) return true;
-    return currentLocation().npcs.some(npc => npc.x === x && npc.y === y);
+    return loc.npcs.some(npc => npc.x === x && npc.y === y);
+  }
+  function isBlocked(x, y) { return isBlockedAt(currentLocation(), x, y); }
+
+  function safeArrival(id, preferred) {
+    const loc = locations[id];
+    const queue = [preferred];
+    const seen = new Set();
+    for (let index = 0; index < queue.length; index += 1) {
+      const {x, y} = queue[index];
+      const key = y * COLS + x;
+      if (seen.has(key) || isBlockedAt(loc,x,y)) continue;
+      seen.add(key);
+      const exit = loc.exits.some(entry => entry.x === x && entry.y === y);
+      const enemy = loc.enemies.some(entry => entry.x === x && entry.y === y && isEnemyVisible(entry));
+      if (!exit && !enemy) return {x,y};
+      queue.push({x:x+1,y},{x:x-1,y},{x,y:y+1},{x,y:y-1});
+    }
+    return null;
   }
 
   function beep(freq = 440, duration = 0.06, type = 'square', volume = 0.035) {
@@ -825,7 +1233,9 @@
     document.getElementById('crystalText').textContent = cValue('crystals');
     document.getElementById('shellText').textContent = cValue('shells');
     document.getElementById('chapterText').textContent = chapterText();
-    document.getElementById('questText').textContent = questText();
+    const objective = questText();
+    document.getElementById('questText').textContent = objective;
+    document.getElementById('mobileObjective').textContent = objective;
     document.getElementById('hpBar').style.width = `${Math.max(0,p.hp / Math.max(1,p.maxHp) * 100)}%`;
     document.getElementById('mpBar').style.width = `${Math.max(0,p.mp / Math.max(1,p.maxMp) * 100)}%`;
     if(ui.staminaBar)ui.staminaBar.style.width=`${Math.max(0,(p.stamina||0)/Math.max(1,p.maxStamina||100)*100)}%`;if(ui.barrierBar)ui.barrierBar.style.width=`${Math.max(0,(p.barrier||0)/Math.max(1,maxBarrier())*100)}%`;
@@ -833,7 +1243,7 @@
     const progress = Math.min(100, Math.round(state.questStage / FINAL_STAGE * 100));
     document.getElementById('campaignBar').style.width = `${progress}%`;
     document.getElementById('progressText').textContent = `Story ${progress}%`;
-    ui.continueBtn.disabled = !localStorage.getItem(SAVE_KEY) && !localStorage.getItem(SAVE_BACKUP_KEY); ui.continueBtn.style.opacity = ui.continueBtn.disabled ? '.45' : '1';
+    ui.continueBtn.disabled = !readSave(SAVE_KEY) && !readSave(SAVE_BACKUP_KEY); ui.continueBtn.style.opacity = ui.continueBtn.disabled ? '.45' : '1';
     const loc = currentLocation(); ui.locationBadge.textContent = loc.short; ui.locationText.textContent = loc.name; ui.locationSubtext.textContent = loc.subtitle;
     ui.playTime.textContent = formatTime(currentPlaySeconds());
     ui.skill1.textContent = `${job.skills[0].name} · ${job.skills[0].cost} MP`; ui.skill2.textContent = `${job.skills[1].name} · ${job.skills[1].cost} MP`;
@@ -914,7 +1324,7 @@
 
   function drawChest(chest) { const px=chest.x*TILE+7,py=chest.y*TILE+10;ctx.fillStyle=chest.opened?'#5d4323':'#8b5b22';ctx.fillRect(px,py+8,26,16);ctx.fillStyle='#d69b33';ctx.fillRect(px,py+(chest.opened?2:3),26,9);ctx.fillStyle='#f3cd55';ctx.fillRect(px+11,py+10,5,8);if(chest.opened){ctx.fillStyle='#17131a';ctx.fillRect(px+3,py,20,5);} }
   function drawShrine(shrine) { if(!shrine)return;const px=shrine.x*TILE,py=shrine.y*TILE;ctx.fillStyle='#687285';ctx.fillRect(px+12,py+12,16,22);ctx.fillStyle='#95a3b9';ctx.fillRect(px+8,py+31,24,6);ctx.fillStyle='#4fd7ff';ctx.fillRect(px+17,py+6,6,12);ctx.fillStyle=`rgba(79,215,255,${.25+Math.sin(Date.now()/300)*.1})`;ctx.fillRect(px+11,py,18,24); }
-  function drawExit(exit) { const px=exit.x*TILE,py=exit.y*TILE,unlocked=state.questStage>=(exit.minStage||0);ctx.fillStyle=unlocked?`rgba(81,185,255,${.32+Math.sin(Date.now()/250)*.1})`:'rgba(255,93,108,.28)';ctx.fillRect(px+5,py+5,30,30);ctx.strokeStyle=unlocked?'#74d9ff':'#ff5d6c';ctx.lineWidth=3;ctx.strokeRect(px+8,py+8,24,24);ctx.fillStyle=unlocked?'#eaf2ff':'#ff9aa5';ctx.font='bold 14px monospace';ctx.textAlign='center';ctx.fillText(exit.y===0?'▲':exit.y===11?'▼':exit.x===0?'◀':'▶',px+20,py+25); }
+  function drawExit(exit) { const px=exit.x*TILE,py=exit.y*TILE,unlocked=exitUnlocked(state.location,exit);ctx.fillStyle=unlocked?`rgba(81,185,255,${.32+Math.sin(Date.now()/250)*.1})`:'rgba(255,93,108,.28)';ctx.fillRect(px+5,py+5,30,30);ctx.strokeStyle=unlocked?'#74d9ff':'#ff5d6c';ctx.lineWidth=3;ctx.strokeRect(px+8,py+8,24,24);ctx.fillStyle=unlocked?'#eaf2ff':'#ff9aa5';ctx.font='bold 14px monospace';ctx.textAlign='center';ctx.fillText(exit.y===0?'▲':exit.y===11?'▼':exit.x===0?'◀':'▶',px+20,py+25); }
 
   function drawNode(node) {
     if(!isNodeVisible(node))return; const px=node.x*TILE,py=node.y*TILE,pulse=.7+Math.sin(Date.now()/260)*.18;
@@ -1039,7 +1449,7 @@
     const cycle=(currentPlaySeconds()%480)/480; if(cycle>.55){ctx.fillStyle=`rgba(20,28,65,${Math.min(.22,(cycle-.55)*.5)})`;ctx.fillRect(0,0,canvas.width,canvas.height);} drawLocationLabel();
   }
 
-  function drawLocationLabel(){ctx.font='bold 10px monospace';ctx.textAlign='center';ctx.fillStyle='rgba(6,10,18,.76)';ctx.fillRect(215,448,210,22);ctx.fillStyle='#f6c453';ctx.fillText(currentLocation().short,320,463);}
+  function drawLocationLabel(){ctx.font='bold 10px monospace';ctx.textAlign='center';ctx.fillStyle='rgba(6,10,18,.76)';ctx.fillRect(215,448,210,22);ctx.fillStyle='#f6c453';ctx.fillText(window.EmberfallI18n?.t(currentLocation().short) ?? currentLocation().short,320,463,190);}
   function updateMiniMap(){if(!ui.miniMap||!state.started)return;const m=ui.miniMap.getContext('2d');m.imageSmoothingEnabled=false;m.clearRect(0,0,ui.miniMap.width,ui.miniMap.height);m.drawImage(canvas,0,0,ui.miniMap.width,ui.miniMap.height);m.strokeStyle='rgba(244,196,92,.95)';m.lineWidth=2;m.strokeRect(state.player.x*10-2,state.player.y*10-2,6,6);if(ui.miniMapLabel)ui.miniMapLabel.textContent=currentLocation().short;}
   function animate(now=performance.now()){
     if(state.started&&!state.inBattle&&!menusOpen()&&ui.ending.classList.contains('hidden')){
@@ -1060,7 +1470,16 @@
     ui.speaker.textContent=String(line.speaker||'Narrator').toUpperCase();ui.dialogueText.textContent=line.text;beep(260,.045,'square',.02);
   }
   function setStage(next, logText) {
-    if(next<=state.questStage)return;state.questStage=next;if(logText)addLog(logText,true);showToast(next===FINAL_STAGE?'THE STORY IS COMPLETE':`STORY ${Math.round(next/FINAL_STAGE*100)}%`);updateHud();saveGame(true);
+    if(next<=state.questStage)return;
+    const previous = state.questStage;
+    state.questStage = next;
+    if(logText)addLog(logText,true);
+    for (const {exit} of expansion.links) {
+      if (previous<(exit.minStage || 0) && next>=(exit.minStage || 0)) {
+        addLog(`New expedition: ${locations[exit.target].name}. Find it in the World Atlas.`,true);
+      }
+    }
+    showToast(next===FINAL_STAGE?'THE STORY IS COMPLETE':`STORY ${Math.round(next/FINAL_STAGE*100)}%`);updateHud();saveGame(true);
   }
 
 
@@ -1098,7 +1517,7 @@
     }
     if(ui.combatRecord)ui.combatRecord.innerHTML=`Victories <strong>${state.totalBattles}</strong> · Elite victories <strong>${state.eliteVictories||0}</strong> · Nemesis victories <strong>${state.nemesisVictories||0}</strong><br>Executions <strong>${state.executions||0}</strong> · Runestones found <strong>${state.runestoneFinds||0}</strong> · Skill Sigils <strong>${state.sigilFinds||0}</strong> · Rare finds <strong>${state.rareFinds||0}</strong><br>Ward capacity <strong>${maxBarrier()}</strong> · Party doctrine <strong>${partyTactic().name}</strong><br>Constellation <strong>${talentCount()}/${Object.keys(TALENTS).length}</strong> · Unspent points <strong>${state.player.talentPoints||0}</strong><br>World Tier <strong>${diff.tier} · ${diff.name}</strong> · Renown <strong>${state.renown}</strong> · Checks <strong>${state.checksSucceeded}/${state.checksAttempted}</strong>`;
   }
-  function openSheet(){if(!state.started||state.inBattle||!ui.dialogue.classList.contains('hidden')||!ui.ending.classList.contains('hidden')||!ui.gear.classList.contains('hidden')||!ui.camp.classList.contains('hidden')||!ui.shop.classList.contains('hidden')||!ui.eventScreen.classList.contains('hidden'))return;renderSheet();ui.sheet.classList.remove('hidden');}
+  function openSheet(){if(!canExplore())return;renderSheet();ui.sheet.classList.remove('hidden');}
   function closeSheet(){ui.sheet.classList.add('hidden');drawWorld();}
 
   function renderBuild(){
@@ -1108,8 +1527,8 @@
     ui.talentGrid.querySelectorAll('[data-talent]').forEach(button=>button.addEventListener('click',()=>learnTalent(button.dataset.talent)));
   }
   function learnTalent(id){const t=TALENTS[id];if(!t||hasTalent(id)||(state.player.talentPoints||0)<1||state.player.level<t.level)return;state.player.talents[id]=true;state.player.talentPoints-=1;addLog(`Constellation learned: ${t.name}.`,true);showToast(`ASCENDANT · ${t.name.toUpperCase()}`);chord([392,523,659,988]);renderBuild();updateHud();saveGame(true);}
-  function retrainTalents(){const learned=talentCount();if(!learned){showToast('NO CONSTELLATION NODES LEARNED');return;}if(state.player.gold<150){showToast('RETRAINING COSTS 150 GOLD');return;}if(!confirm('Spend 150 gold to refund every constellation point?'))return;state.player.gold-=150;state.player.talentPoints=(state.player.talentPoints||0)+learned;state.player.talents={};addLog(`The Road Constellation was retrained. ${learned} point${learned===1?'':'s'} refunded.`,true);renderBuild();updateHud();saveGame(true);}
-  function openBuild(){if(!state.started||state.inBattle||!ui.dialogue.classList.contains('hidden')||!ui.ending.classList.contains('hidden')||!ui.gear.classList.contains('hidden')||!ui.sheet.classList.contains('hidden')||!ui.camp.classList.contains('hidden')||!ui.shop.classList.contains('hidden')||!ui.eventScreen.classList.contains('hidden'))return;renderBuild();ui.build.classList.remove('hidden');}
+  function retrainTalents(){const learned=talentCount();if(!learned){showToast('NO CONSTELLATION NODES LEARNED');return;}if(state.player.gold<150){showToast('RETRAINING COSTS 150 GOLD');return;}if(!confirm(window.EmberfallI18n?.t('Spend 150 gold to refund every constellation point?') ?? 'Spend 150 gold to refund every constellation point?'))return;state.player.gold-=150;state.player.talentPoints=(state.player.talentPoints||0)+learned;state.player.talents={};addLog(`The Road Constellation was retrained. ${learned} point${learned===1?'':'s'} refunded.`,true);renderBuild();updateHud();saveGame(true);}
+  function openBuild(){if(!canExplore())return;renderBuild();ui.build.classList.remove('hidden');}
   function closeBuild(){ui.build.classList.add('hidden');drawWorld();}
 
   function renderJobSelection() {
@@ -1118,6 +1537,7 @@
   }
 
   function startNewGame() {
+    clearTimeout(roadEventTimer);
     resetWorld(); state=initialState(); state.started=true; state.difficulty=pendingDifficulty; sessionStartedAt=Date.now(); ui.title.classList.add('hidden'); ui.jobScreen.classList.remove('hidden'); ui.ending.classList.add('hidden'); renderJobSelection(); updateHud();
   }
 
@@ -1187,7 +1607,7 @@
   function buyOrEquipArmor(id){const a=ARMORS[id];if(!a)return;if(!state.player.armors.includes(id)){if(state.player.gold<a.price){showToast('NOT ENOUGH GOLD');return;}state.player.gold-=a.price;state.player.armors.push(id);addLog(`Purchased ${a.name}.`,true);}state.player.equippedArmor=id;showToast(`${a.name.toUpperCase()} EQUIPPED`);renderGear();updateHud();saveGame(true);}
   function buyOrEquipRelic(id){const r=RELICS[id];if(!r)return;if(!state.player.relics.includes(id)){if(!r.price||state.player.gold<r.price){showToast(r.price?'NOT ENOUGH GOLD':'RELIC NOT DISCOVERED');return;}state.player.gold-=r.price;state.player.relics.push(id);addLog(`Purchased ${r.name}.`,true);}state.player.equippedRelic=id;showToast(`${r.name.toUpperCase()} EQUIPPED`);renderGear();updateHud();saveGame(true);}
 
-  function openGear() { if(!state.started||state.inBattle||!ui.dialogue.classList.contains('hidden')||!ui.ending.classList.contains('hidden')||!ui.sheet.classList.contains('hidden')||!ui.camp.classList.contains('hidden')||!ui.eventScreen.classList.contains('hidden'))return;renderGear();ui.gear.classList.remove('hidden'); }
+  function openGear() { if(!canExplore())return;renderGear();ui.gear.classList.remove('hidden'); }
   function closeGear(){ui.gear.classList.add('hidden');drawWorld();}
 
   function openWeaponShop(catalogId, shopName='Weapon Shop') {
@@ -1214,58 +1634,301 @@
 
   function worldSnapshot(){const result={};Object.entries(locations).forEach(([id,loc])=>{result[id]={enemies:Object.fromEntries(loc.enemies.map(e=>[e.id,!!e.defeated])),chests:Object.fromEntries(loc.chests.map(c=>[c.id,!!c.opened])),nodes:Object.fromEntries(loc.nodes.map(n=>[n.id,!!n.collected]))};});return result;}
   function restoreWorld(snapshot={}){Object.entries(locations).forEach(([id,loc])=>{loc.enemies.forEach(e=>{e.defeated=!!snapshot[id]?.enemies?.[e.id];});loc.chests.forEach(c=>{c.opened=!!snapshot[id]?.chests?.[c.id];});loc.nodes.forEach(n=>{n.collected=!!snapshot[id]?.nodes?.[n.id];});});}
+  function readSave(key) {
+    try { return localStorage.getItem(key); } catch (_) { return null; }
+  }
+
+  function validateSave(save) {
+    const record = save?.state;
+    if (![3,4,5,6,7,8,9,10,11].includes(save?.version) || !Object.hasOwn(JOBS,record?.player?.job)) {
+      throw new Error('unsupported or incomplete save');
+    }
+    const arrays = [record.logs, record.player.weapons, record.player.armors, record.player.relics, record.player.runestones, record.player.skillSigils];
+    if (arrays.some(value => value !== undefined && !Array.isArray(value))) throw new Error('invalid save inventory or log');
+  }
+
+  function savedLocations(raw, ...defaults) {
+    const ids = Array.isArray(raw) ? raw : [];
+    return [...new Set([...defaults,...ids].filter(id => Object.hasOwn(locations,id)))];
+  }
+
+  function savedFrontierResults(raw) {
+    return Object.fromEntries(Object.entries(FRONTIER_ENCOUNTERS).flatMap(([id, encounter]) => {
+      const result = raw?.[id];
+      const knownApproach = encounter.approaches.some(approach => approach.id === result?.approach);
+      if (!knownApproach || !['secured','lost'].includes(result?.outcome)) return [];
+      return [[id, { outcome: result.outcome, approach: result.approach }]];
+    }));
+  }
+
+  function savedTrialRecords(raw) {
+    const keys = ['wins','losses','best','bestTurns'];
+    return Object.fromEntries([...TRIALS.keys()].flatMap(id => {
+      const entry = raw?.[id];
+      if (!entry) return [];
+      return [[id,Object.fromEntries(keys.map(key => [key,Math.max(0,Math.floor(Number(entry[key]) || 0))]))]];
+    }));
+  }
+
+  function savedTrialRun(raw) {
+    const trial = TRIALS.get(raw?.id);
+    if (!trial || state.questStage<FINAL_STAGE) return null;
+    const variant = Number.isInteger(raw.variant) && raw.variant>=0 && raw.variant<(trial.variantRounds?.length || 1) ? raw.variant : 0;
+    if (!Number.isInteger(raw.round) || raw.round<0 || raw.round>=trialPlan(trial,variant).length) return null;
+    return {
+      id:trial.id, variant, round:raw.round, phase:'between',
+      passed:Math.max(0,Math.min(raw.round,Math.floor(Number(raw.passed) || 0))),
+      turns:Math.max(0,Math.floor(Number(raw.turns) || 0)),
+      supplies:Math.max(0,Math.min(trial.supply||0,Math.floor(Number(raw.supplies) || 0))),
+      rested:raw.rested===true
+    };
+  }
+
   function saveGame(silent=false){
     if(!state.started||!state.player.job)return false;
     const elapsed=currentPlaySeconds();
-    const saveState={...state,playSeconds:elapsed,dialogueQueue:[],inBattle:false,battleEnemy:null,battleLocked:false,activeEnemyId:null,activeShop:null,activeRoadEvent:null,eventFailed:false,timingActive:false,timingStartedAt:0,timingFrame:0,battleCombo:0,battleMaxCombo:0,battleMomentum:0,battleLastAction:'',battleFlow:0,battleFlowReady:false,battleLastDamageType:'',battleReactionCount:0,battlePerfects:0,battleDamageTaken:0,battleTurns:0,companionCooldown:0,reactionUsed:false,reactionReadied:false,battleRound:1,battlePhase:1,battleEnvironment:null,environmentUsed:false,dodgePrimed:false,parryPrimed:false,parryCooldown:0,weaponTechniqueCooldown:0,battleSurface:null,initiativeOrder:[],battleActiveActor:'hero',disadvantageNext:false};
+    const saveState={...state,playSeconds:elapsed,dialogueQueue:[],inBattle:false,battleEnemy:null,battleLocked:false,activeEnemyId:null,activeShop:null,activeRoadEvent:null,selectedRoadApproach:0,roadEventPhase:'ready',eventFailed:false,timingActive:false,timingStartedAt:0,timingFrame:0,battleCombo:0,battleMaxCombo:0,battleMomentum:0,battleLastAction:'',battleFlow:0,battleFlowReady:false,battleLastDamageType:'',battleReactionCount:0,battlePerfects:0,battleDamageTaken:0,battleTurns:0,companionCooldown:0,reactionUsed:false,reactionReadied:false,battleRound:1,battlePhase:1,battleEnvironment:null,battleTools:null,environmentUsed:false,dodgePrimed:false,parryPrimed:false,parryCooldown:0,weaponTechniqueCooldown:0,battleSurface:null,initiativeOrder:[],battleActiveActor:'hero',disadvantageNext:false};
     const payload=JSON.stringify({version:11,state:saveState,world:worldSnapshot()});
     try{
       const previous=localStorage.getItem(SAVE_KEY);
-      if(previous){try{const parsed=JSON.parse(previous);if(parsed&&parsed.state&&parsed.world)localStorage.setItem(SAVE_BACKUP_KEY,previous);}catch(_){}}
+      if (previous) {
+        try {
+          validateSave(JSON.parse(previous));
+          localStorage.setItem(SAVE_BACKUP_KEY,previous);
+        } catch (_) {}
+      }
       localStorage.setItem(SAVE_KEY,payload);
     }catch(err){console.warn('Emberfall save failed',err);if(!silent)showToast('SAVE FAILED · STORAGE UNAVAILABLE');return false;}
     updateHud();if(!silent){showToast('ADVENTURE SAVED');beep(660);}return true;
   }
 
   function applyLoadedSave(save){
-    if(!save||![3,4,5,6,7,8,9,10,11].includes(save.version)||!save.state?.player?.job||!JOBS[save.state.player.job])throw new Error('unsupported or incomplete save');
+    validateSave(save);
+    clearTimeout(roadEventTimer);
     resetWorld();restoreWorld(save.world||{});const fresh=initialState();
     state={...fresh,...save.state,player:{...fresh.player,...(save.state?.player||{}),talents:{...fresh.player.talents,...(save.state?.player?.talents||{})},runestones:[...new Set([...(fresh.player.runestones||[]),...(save.state?.player?.runestones||[])])],skillSigils:[...new Set([...(fresh.player.skillSigils||[]),...(save.state?.player?.skillSigils||[])])]},counters:{...fresh.counters,...(save.state?.counters||{})},keyItems:{...fresh.keyItems,...(save.state?.keyItems||{})},sideQuests:{...initialSideQuests(),...(save.state?.sideQuests||{})},started:true,inBattle:false,battleEnemy:null,battleLocked:false,dialogueQueue:[],activeEnemyId:null,activeShop:null};
-    if(!locations[state.location])state.location='moonmere';
+    if(!Object.hasOwn(locations,state.location))state.location='moonmere';
+    state.visitedLocations = savedLocations(save.state.visitedLocations,'moonmere',state.location);
+    state.bondedLocations = savedLocations(save.state.bondedLocations,save.state.bondedAt);
+    state.frontierResults = savedFrontierResults(save.state.frontierResults);
+    state.trialRecords = savedTrialRecords(save.state.trialRecords);
+    state.trialRun = savedTrialRun(save.state.trialRun);
+    state.battleTools = null;
+    state.activeRoadEvent = null;
+    state.roadEventPhase = 'ready';
+    state.timingActive = false;
+    state.timingFrame = 0;
+    const here = currentLocation();
+    if (isBlockedAt(here,state.player.x,state.player.y) || !Number.isInteger(state.player.x) || !Number.isInteger(state.player.y)) {
+      Object.assign(state.player, safeArrival(state.location,here.start) || here.start);
+    }
+    document.getElementById('atlasScreen')?.classList.add('hidden');trialsScreen()?.classList.add('hidden');
     if(!COMPANIONS[state.companion])state.companion={vanguard:'brann',arcanist:'lyss',ranger:'pip',paladin:'mara',rogue:'pip',cleric:'mara',spellblade:'lyss'}[state.player.job]||'brann';
     if(save.version<6){state.player.talentPoints=Math.max(state.player.talentPoints||0,Math.floor(state.player.level/2));state.player.talents={};}
     sessionStartedAt=Date.now();ui.title.classList.add('hidden');ui.jobScreen.classList.add('hidden');ui.dialogue.classList.add('hidden');ui.battle.classList.add('hidden');ui.gear.classList.add('hidden');ui.sheet.classList.add('hidden');ui.camp.classList.add('hidden');ui.build.classList.add('hidden');ui.companionScreen.classList.add('hidden');ui.eventScreen.classList.add('hidden');ui.shop.classList.add('hidden');ui.ending.classList.add('hidden');addLog('Your long road continues.',true);updateHud();drawWorld();chord([440,554,660]);
+    if (state.trialRun && typeof save.state.trialRun.pending==='boolean') {
+      finishTrialRound({passed:save.state.trialRun.pending});
+    } else updateTrials(!!state.trialRun);
   }
 
   function loadGame(){
-    const candidates=[['primary',localStorage.getItem(SAVE_KEY)],['backup',localStorage.getItem(SAVE_BACKUP_KEY)]];let lastError=null;
+    const candidates=[['primary',readSave(SAVE_KEY)],['backup',readSave(SAVE_BACKUP_KEY)]];let lastError=null;
     for(const [kind,raw] of candidates){if(!raw)continue;try{const save=JSON.parse(raw);applyLoadedSave(save);if(kind==='backup'){try{localStorage.setItem(SAVE_KEY,raw);}catch(_){}showToast('RECOVERED BACKUP SAVE');}return;}catch(err){lastError=err;resetWorld();state=initialState();}}
     console.warn('Emberfall save recovery failed',lastError);showToast('SAVE COULD NOT BE RECOVERED');
   }
-  function resetGame(){if(!confirm('Erase your local Emberfall save and restart the campaign?'))return;localStorage.removeItem(SAVE_KEY);localStorage.removeItem(SAVE_BACKUP_KEY);resetWorld();state=initialState();sessionStartedAt=Date.now();ui.title.classList.remove('hidden');ui.jobScreen.classList.add('hidden');ui.dialogue.classList.add('hidden');ui.battle.classList.add('hidden');ui.gear.classList.add('hidden');ui.sheet.classList.add('hidden');ui.camp.classList.add('hidden');ui.build.classList.add('hidden');ui.companionScreen.classList.add('hidden');ui.eventScreen.classList.add('hidden');ui.shop.classList.add('hidden');ui.ending.classList.add('hidden');renderLog();updateHud();}
+  function resetGame(){if(!confirm(window.EmberfallI18n?.t('Erase your local Emberfall save and restart the campaign?') ?? 'Erase your local Emberfall save and restart the campaign?'))return;localStorage.removeItem(SAVE_KEY);localStorage.removeItem(SAVE_BACKUP_KEY);clearTimeout(roadEventTimer);document.getElementById('atlasScreen')?.classList.add('hidden');trialsScreen()?.classList.add('hidden');resetWorld();state=initialState();sessionStartedAt=Date.now();ui.title.classList.remove('hidden');ui.jobScreen.classList.add('hidden');ui.dialogue.classList.add('hidden');ui.battle.classList.add('hidden');ui.gear.classList.add('hidden');ui.sheet.classList.add('hidden');ui.camp.classList.add('hidden');ui.build.classList.add('hidden');ui.companionScreen.classList.add('hidden');ui.eventScreen.classList.add('hidden');ui.shop.classList.add('hidden');ui.ending.classList.add('hidden');renderLog();updateHud();updateTrials();}
 
   function move(dx,dy){
-    if(!state.started||!state.player.job||state.inBattle||menusOpen()||!ui.dialogue.classList.contains('hidden')||!ui.ending.classList.contains('hidden'))return;
-    const now=Date.now();if(now-lastMove<55)return;lastMove=now;const nx=state.player.x+dx,ny=state.player.y+dy;state.player.facing=dx<0?'left':dx>0?'right':dy<0?'up':'down';if(isBlocked(nx,ny)){beep(100,.04,'square',.02);return;}state.player.x=nx;state.player.y=ny;beep(150+((nx+ny)%2)*25,.025,'square',.015);checkTile();
+    if(!canExplore())return;
+    const now = Date.now();
+    if (now-lastMove<55) return;
+    lastMove = now;
+    const previous = {x:state.player.x,y:state.player.y};
+    const nx = previous.x+dx, ny = previous.y+dy;
+    state.player.facing = dx<0 ? 'left' : dx>0 ? 'right' : dy<0 ? 'up' : 'down';
+    if (isBlocked(nx,ny)) { beep(100,.04,'square',.02); return; }
+    state.player.x = nx;
+    state.player.y = ny;
+    beep(150+((nx+ny)%2)*25,.025,'square',.015);
+    checkTile(previous);
   }
-  function checkTile(){
+  function checkTile(previous){
     const loc=currentLocation();const enemy=loc.enemies.find(e=>isEnemyVisible(e)&&e.x===state.player.x&&e.y===state.player.y);if(enemy){startBattle(enemy);return;}
     if(loc.shrine&&state.player.x===loc.shrine.x&&state.player.y===loc.shrine.y){state.player.hp=state.player.maxHp;state.player.mp=state.player.maxMp;showToast('THE SHRINE RESTORES YOU');addLog(`The shrine of ${loc.name} restores your strength.`);chord([392,523,659]);updateHud();}
-    const exit=loc.exits.find(e=>e.x===state.player.x&&e.y===state.player.y);if(exit){if(state.questStage<(exit.minStage||0)){showToast('THE WAY IS SEALED');queueDialogue('Locked Passage',[exit.locked||'The road is not yet open.']);stepAwayFromEdge(exit);}else travel(exit.target,exit.targetPos,exit.label);}
+    const exit = loc.exits.find(e => e.x===state.player.x && e.y===state.player.y);
+    if (!exit) return;
+    if (!exitUnlocked(state.location,exit)) {
+      Object.assign(state.player,previous);
+      showToast('THE WAY IS SEALED');
+      queueDialogue('Locked Passage',[exit.locked || 'The road is not yet open.']);
+      return;
+    }
+    const arrival = safeArrival(exit.target,exit.targetPos) || safeArrival(exit.target,locations[exit.target].start);
+    if (arrival) travel(exit.target,arrival);
+    else Object.assign(state.player,previous);
   }
-  function stepAwayFromEdge(exit){if(exit.x===0)state.player.x=1;else if(exit.x===COLS-1)state.player.x=COLS-2;else if(exit.y===0)state.player.y=1;else if(exit.y===ROWS-1)state.player.y=ROWS-2;}
 
-  function renderRoadApproaches(){const e=state.activeRoadEvent;if(!e||!ui.eventChoices)return;ui.eventChoices.innerHTML=e.approaches.map((a,i)=>`<button class="event-choice ${i===state.selectedRoadApproach?'selected':''}" data-event-choice="${i}" type="button"><strong>${escapeHtml(a.label)}</strong><span>${a.ability.toUpperCase()} · DC ${a.dc}</span></button>`).join('');ui.eventChoices.querySelectorAll('[data-event-choice]').forEach(b=>b.addEventListener('click',()=>selectRoadApproach(Number(b.dataset.eventChoice))));}
-  function selectRoadApproach(index){const e=state.activeRoadEvent;if(!e||!e.approaches[index])return;state.selectedRoadApproach=index;const a=e.approaches[index],mod=abilityMod(a.ability)+companionCheckBonus(a.ability)+relicCheckBonus(a.ability);ui.eventAbility.textContent=`${a.ability.toUpperCase()} CHECK · MOD ${mod>=0?'+':''}${mod}`;ui.eventRoll.textContent=`DC ${a.dc}${state.roadAdvantage?' · ADVANTAGE':''}`;ui.eventAttempt.disabled=false;ui.eventAttempt.textContent=`ROLL · ${a.label}`;renderRoadApproaches();}
-  function maybeTriggerRoadEvent(){if(state.questStage<2||state.inBattle||menusOpen()||Math.random()>.42)return;const e=ROAD_CHOICE_EVENTS[randomBetween(0,ROAD_CHOICE_EVENTS.length-1)];state.activeRoadEvent=JSON.parse(JSON.stringify(e));state.selectedRoadApproach=0;ui.eventTitle.textContent=e.title;ui.eventText.textContent=e.text;ui.eventResult.textContent='';ui.eventAttempt.classList.remove('hidden');ui.eventAttempt.disabled=false;ui.eventInspire.classList.add('hidden');ui.eventLeave.textContent='WALK AWAY';ui.eventD20.querySelector('span').textContent='20';ui.eventScreen.classList.remove('hidden');renderRoadApproaches();selectRoadApproach(0);}
-  function applyRoadReward(r={}){const p=state.player;if(r.gold){p.gold+=r.gold;state.totalGoldEarned+=r.gold;}if(r.potions)p.potions+=r.potions;if(r.bombs)p.bombs+=r.bombs;if(r.inspiration)state.inspiration=Math.min(3,state.inspiration+r.inspiration);if(r.renown)state.renown+=r.renown;}
-  function attemptRoadEvent(useInspiration=false){const e=state.activeRoadEvent;if(!e)return;const a=e.approaches[state.selectedRoadApproach||0];if(!a)return;if(useInspiration){if(state.inspiration<1)return;state.inspiration-=1;ui.eventInspire.classList.add('hidden');}state.checksAttempted+=1;state.choicesMade+=1;const mod=abilityMod(a.ability)+companionCheckBonus(a.ability)+relicCheckBonus(a.ability),adv=useInspiration||state.roadAdvantage,roll=rollD20(adv),total=roll+mod;state.roadAdvantage=false;ui.eventD20.classList.remove('rolling','nat20','nat1');void ui.eventD20.offsetWidth;ui.eventD20.classList.add('rolling');if(roll===20)ui.eventD20.classList.add('nat20');if(roll===1)ui.eventD20.classList.add('nat1');ui.eventD20.querySelector('span').textContent=roll;ui.eventRoll.textContent=`${roll} ${mod>=0?'+':''}${mod} = ${total} · DC ${a.dc}`;const success=roll===20||(roll!==1&&total>=a.dc);ui.eventAttempt.classList.add('hidden');ui.eventChoices.querySelectorAll('button').forEach(b=>b.disabled=true);if(success){state.checksSucceeded+=1;applyRoadReward(a.reward);ui.eventResult.innerHTML=`<strong>SUCCESS.</strong> ${escapeHtml(a.success)}`;ui.eventInspire.classList.add('hidden');ui.eventLeave.textContent='CONTINUE';addLog(`${e.title}: ${a.label} succeeded.`,true);chord([440,554,660]);}else{const harm=Math.floor(state.player.maxHp*(a.harm||0));if(harm)state.player.hp=Math.max(1,state.player.hp-harm);ui.eventResult.innerHTML=`<strong>FAILED.</strong> ${escapeHtml(a.fail)}${harm?` Lost ${harm} HP.`:''}`;if(state.inspiration>0&&!useInspiration)ui.eventInspire.classList.remove('hidden');ui.eventLeave.textContent='CONTINUE';beep(92,.16,'square',.04);}updateHud();saveGame(true);}
-  function closeRoadEvent(){state.activeRoadEvent=null;ui.eventScreen.classList.add('hidden');drawWorld();}
+  function renderRoadApproaches(encounter) {
+    ui.eventChoices.innerHTML = encounter.approaches.map((approach,index) =>
+      `<button class="event-choice" data-event-choice="${index}" type="button" aria-pressed="false"><strong>${escapeHtml(approach.label)}</strong><span>${approach.guaranteed ? 'NO ROLL' : `${approach.ability.toUpperCase()} · DC ${approach.dc}`}</span>${approach.detail ? `<small>${escapeHtml(approach.detail)}</small>` : ''}</button>`
+    ).join('');
+    ui.eventChoices.querySelectorAll('[data-event-choice]').forEach(button =>
+      button.addEventListener('click',() => selectRoadApproach(Number(button.dataset.eventChoice)))
+    );
+  }
 
-  function travel(target,targetPos){if(!locations[target])return;state.location=target;state.campedAt='';state.player.x=targetPos.x;state.player.y=targetPos.y;state.player.facing='down';const loc=currentLocation();showToast(loc.short);addLog(`Arrived at ${loc.name}.`,true);chord([330,440,554]);updateHud();saveGame(true);drawWorld();setTimeout(maybeTriggerRoadEvent,520);}
+  function roadModifier(approach) {
+    const ability = approach.ability;
+    return abilityMod(ability) + companionCheckBonus(ability) + relicCheckBonus(ability);
+  }
+
+  function canAffordApproach(approach) {
+    const {gold=0,rations=0} = approach.cost || {};
+    return state.player.gold>=gold && state.rations>=rations;
+  }
+
+  function selectRoadApproach(index) {
+    const approach = state.activeRoadEvent?.approaches[index];
+    if (!approach || state.roadEventPhase !== 'ready') return;
+    state.selectedRoadApproach = index;
+    ui.eventChoices.querySelectorAll('[data-event-choice]').forEach((button, position) => {
+      button.classList.toggle('selected',position === index);
+      button.setAttribute('aria-pressed',String(position === index));
+    });
+    const mod = roadModifier(approach);
+    ui.eventAbility.textContent = `${approach.ability.toUpperCase()} CHECK · MOD ${mod>=0?'+':''}${mod}`;
+    ui.eventRoll.textContent = `DC ${approach.dc}${state.roadAdvantage?' · ADVANTAGE':''}`;
+    ui.eventAttempt.textContent = `ROLL · ${approach.label}`;
+    if (approach.guaranteed) {
+      ui.eventAbility.textContent = 'CERTAIN APPROACH';
+      ui.eventRoll.textContent = 'NO ROLL';
+      ui.eventAttempt.textContent = `CHOOSE · ${approach.label}`;
+    }
+    ui.eventAttempt.disabled = !canAffordApproach(approach);
+    ui.eventResult.textContent = ui.eventAttempt.disabled ? 'You do not have the supplies for this approach.' : '';
+  }
+
+  function openRoadEvent(encounter) {
+    state.activeRoadEvent = encounter;
+    state.roadEventPhase = 'ready';
+    ui.eventTitle.textContent = encounter.title;
+    ui.eventText.textContent = encounter.text;
+    ui.eventResult.textContent = '';
+    ui.eventAttempt.classList.remove('hidden');
+    ui.eventInspire.classList.add('hidden');
+    ui.eventLeave.textContent = 'WALK AWAY';
+    ui.eventD20.classList.remove('rolling','nat20','nat1');
+    ui.eventD20.querySelector('span').textContent = '20';
+    ui.eventScreen.classList.remove('hidden');
+    renderRoadApproaches(encounter);
+    selectRoadApproach(0);
+    ui.eventChoices.querySelector('button')?.focus({preventScroll:true});
+  }
+
+  function maybeTriggerRoadEvent() {
+    if (state.questStage < 2 || !canExplore() || Math.random() > .42) return;
+    openRoadEvent(ROAD_CHOICE_EVENTS[randomBetween(0,ROAD_CHOICE_EVENTS.length-1)]);
+  }
+
+  function applyRoadReward(reward={}) {
+    grantReward(reward,'',false);
+    if (reward.inspiration) state.inspiration = Math.min(3,state.inspiration+reward.inspiration);
+    if (reward.renown) state.renown += reward.renown;
+    if (reward.rations && state.rations < 9) state.rations = Math.min(9,state.rations+reward.rations);
+    if (reward.relic && !state.player.relics.includes(reward.relic)) {
+      state.player.relics.push(reward.relic);
+      state.player.equippedRelic ||= reward.relic;
+    }
+  }
+
+  function attemptRoadEvent(useInspiration=false) {
+    const encounter = state.activeRoadEvent;
+    const approach = encounter?.approaches[state.selectedRoadApproach];
+    if (!approach || !isVisible(ui.eventScreen) || !canAffordApproach(approach)) return;
+    if (useInspiration) {
+      if (state.roadEventPhase !== 'retry' || state.inspiration < 1) return;
+      state.inspiration -= 1;
+    } else if (state.roadEventPhase !== 'ready') return;
+    if (!approach.guaranteed) state.checksAttempted += 1;
+    if (!useInspiration) state.choicesMade += 1;
+
+    const {gold=0,rations=0} = approach.cost || {};
+    state.player.gold -= gold;
+    state.rations -= rations;
+    const mod = roadModifier(approach);
+    const roll = approach.guaranteed ? null : rollD20(useInspiration || state.roadAdvantage);
+    const total = roll + mod;
+    if (roll!==null) state.roadAdvantage = false;
+    const success = approach.guaranteed || roll === 20 || (roll !== 1 && total >= approach.dc);
+    const canRetry = !success && !useInspiration && state.inspiration > 0;
+    state.roadEventPhase = canRetry ? 'retry' : 'done';
+    if (encounter.trialCheck) {
+      state.trialRun.pending = success;
+    } else if (encounter.id) {
+      state.frontierResults[encounter.id] = { outcome: success ? 'secured' : 'lost', approach: approach.id };
+    }
+
+    ui.eventD20.classList.remove('rolling','nat20','nat1');
+    void ui.eventD20.offsetWidth;
+    ui.eventD20.classList.add('rolling');
+    if (roll===20) ui.eventD20.classList.add('nat20');
+    if (roll===1) ui.eventD20.classList.add('nat1');
+    ui.eventD20.querySelector('span').textContent = roll ?? '—';
+    ui.eventRoll.textContent = roll===null ? 'NO ROLL' : `${roll} ${mod>=0?'+':''}${mod} = ${total} · DC ${approach.dc}`;
+    ui.eventAttempt.classList.add('hidden');
+    ui.eventChoices.querySelectorAll('button').forEach(button => { button.disabled = true; });
+    ui.eventInspire.classList.toggle('hidden',!canRetry);
+    ui.eventLeave.textContent = 'CONTINUE';
+
+    if (success) {
+      if (roll!==null) state.checksSucceeded += 1;
+      if (!encounter.trialCheck) applyRoadReward(approach.reward);
+      ui.eventResult.innerHTML = `<strong>SUCCESS.</strong> <span>${escapeHtml(approach.success)}</span>`;
+      if (encounter.id) addLog(approach.success,true);
+      else addLog(`${encounter.title}: ${approach.label} succeeded.`,true);
+      chord([440,554,660]);
+    } else {
+      const player = state.player;
+      const harm = useInspiration ? 0 : Math.min(player.hp-1,Math.floor(player.maxHp*(approach.harm||0)));
+      if (harm > 0) player.hp -= harm;
+      ui.eventResult.innerHTML = `<strong>FAILED.</strong> <span>${escapeHtml(approach.fail)}</span>${harm>0?` <span>Lost ${harm} HP.</span>`:''}`;
+      if (encounter.id) addLog(approach.fail,true);
+      beep(92,.16,'square',.04);
+    }
+    (canRetry ? ui.eventInspire : ui.eventLeave).focus({preventScroll:true});
+    updateHud();
+    saveGame(true);
+  }
+
+  function closeRoadEvent() {
+    const trialCheck = state.activeRoadEvent?.trialCheck;
+    state.activeRoadEvent = null;
+    ui.eventScreen.classList.add('hidden');
+    if (trialCheck && state.trialRun) finishTrialRound({passed:state.trialRun.pending===true});
+    drawWorld();
+  }
+
+  function travel(target, arrival, rollRoadEvent=true) {
+    clearTimeout(roadEventTimer);
+    const previous = currentLocation();
+    state.location = target;
+    state.campedAt = '';
+    Object.assign(state.player,arrival,{facing:'down'});
+    const loc = currentLocation();
+    if (!state.visitedLocations.includes(target)) state.visitedLocations.push(target);
+    showToast(loc.short);
+    addLog(`Arrived at ${loc.name}.`,true);
+    chord([330,440,554]);
+    updateHud();
+    saveGame(true);
+    drawWorld();
+    if (rollRoadEvent && !previous.frontierEvent && !loc.frontierEvent) {
+      roadEventTimer = setTimeout(maybeTriggerRoadEvent,520);
+    }
+  }
 
 
-  function renderCamp(){
+  function renderCamp(preserveStatus=false){
     if(!ui.camp)return;
     ui.campLocation.textContent=currentLocation().name.toUpperCase();
     ui.campRations.textContent=state.rations;
@@ -1273,22 +1936,23 @@
     ui.campScouted.textContent=state.roadAdvantage?'YES':'NO';
     ui.campPrepared.textContent=state.preparedMagic?'YES':'NO';
     if(ui.campBond)ui.campBond.textContent=`${state.companionBond||0} · ${bondRank()}`;
-    const used=state.campedAt===state.location,bonded=state.bondedAt===state.location;
-    ui.campStatus.textContent=used?'The party has already taken a rest activity here. Fireside talk may still be available.':'Choose a rest activity, or talk with your companion by the fire.';
+    const used=state.campedAt===state.location,bonded=state.bondedLocations.includes(state.location);
+    if(!preserveStatus)ui.campStatus.textContent=used?'The party has already taken a rest activity here. Fireside talk may still be available.':'Choose a rest activity, or talk with your companion by the fire.';
     document.querySelectorAll('[data-camp]').forEach(b=>{
       const isBond=b.dataset.camp==='bond';
       b.disabled=isBond?bonded:used;
     });
   }
-  function openCamp(){if(!state.started||state.inBattle||!ui.dialogue.classList.contains('hidden')||!ui.ending.classList.contains('hidden')||menusOpen())return;renderCamp();ui.camp.classList.remove('hidden');}
+  function openCamp(){if(!canExplore())return;renderCamp();ui.camp.classList.remove('hidden');}
   function closeCamp(){ui.camp.classList.add('hidden');drawWorld();}
   function campAction(kind){
     const p=state.player,c=companion();
     if(kind==='bond'){
-      if(state.bondedAt===state.location){ui.campStatus.textContent='You have already shared a fireside conversation in this area.';beep(90);return;}
+      if(state.bondedLocations.includes(state.location)){ui.campStatus.textContent='You have already shared a fireside conversation in this area.';beep(90);return;}
       if(!c){ui.campStatus.textContent='There is no companion here to speak with.';return;}
       const gain=hasTalent('kindledOath')?9:6;
       state.companionBond=Math.min(100,(state.companionBond||0)+gain);
+      state.bondedLocations.push(state.location);
       state.bondedAt=state.location;
       if(state.companionBond>=45)state.inspiration=Math.min(3,state.inspiration+1);
       const lines={
@@ -1299,7 +1963,7 @@
       };
       ui.campStatus.textContent=`Bond +${gain}. ${c.name} is now ${bondRank()}.`;
       addLog(`${lines[state.companion]||'The party shares stories beside the fire.'} Bond ${state.companionBond}.`,true);
-      chord([294,392,494,659]);renderCamp();updateHud();saveGame(true);return;
+      chord([294,392,494,659]);renderCamp(true);updateHud();saveGame(true);return;
     }
     if(state.campedAt===state.location)return;
     if(['rest','prepare','scout'].includes(kind)&&state.rations<1){ui.campStatus.textContent='No rations remain. Try foraging or visit an inn.';beep(90);return;}
@@ -1307,14 +1971,43 @@
     if(kind==='prepare'){state.rations-=1;const mp=Math.min(Math.ceil(p.maxMp*.6),p.maxMp-p.mp);p.mp+=mp;state.preparedMagic=true;ui.campStatus.textContent=`Preparation complete: +${mp} MP. Your next job skill deals 18% more damage or healing.`;addLog('The party studies spells, maps, and enemy habits by firelight.',true);chord([330,440,554]);}
     if(kind==='scout'){state.rations-=1;state.roadAdvantage=true;state.inspiration=Math.min(3,state.inspiration+1);ui.campStatus.textContent='Scouting complete: advantage on the next road check and +1 Inspiration.';addLog(`${c?.name||'The party'} scouts the road ahead.`,true);chord([392,523,659]);}
     if(kind==='forage'){state.checksAttempted+=1;const mod=abilityMod('wis')+companionCheckBonus('wis')+relicCheckBonus('wis'),roll=rollD20(false),total=roll+mod,dc=12;state.choicesMade+=1;if(roll===20||(roll!==1&&total>=dc)){state.checksSucceeded+=1;state.rations+=2;ui.campStatus.textContent=`Forage ${roll} ${mod>=0?'+':''}${mod} = ${total}: success. Found 2 rations.`;addLog('The party finds edible roots, dry wood, and two days of rations.',true);chord([440,554,660]);}else{const harm=Math.max(1,Math.floor(p.maxHp*.05));p.hp=Math.max(1,p.hp-harm);ui.campStatus.textContent=`Forage ${roll} ${mod>=0?'+':''}${mod} = ${total}: failed. Lost ${harm} HP to thorns and bad footing.`;beep(92,.14,'square',.04);}}
-    state.campedAt=state.location;renderCamp();updateHud();saveGame(true);
+    state.campedAt=state.location;renderCamp(true);updateHud();saveGame(true);
   }
 
 
-  function interact(){
-    if(!state.started)return;if(!ui.dialogue.classList.contains('hidden')){nextDialogue();return;}if(state.inBattle||menusOpen()||!ui.ending.classList.contains('hidden'))return;
-    const loc=currentLocation();const targets=[...loc.npcs.map(n=>({...n,kind:'npc'})),...loc.chests.map(c=>({...c,kind:'chest'})),...loc.nodes.filter(isNodeVisible).map(n=>({...n,kind:'node'}))];
-    const near=targets.find(t=>Math.abs(t.x-state.player.x)+Math.abs(t.y-state.player.y)<=1);if(!near){showToast('NOTHING TO INTERACT WITH');beep(110);return;}if(near.kind==='npc')talkToNpc(near);else if(near.kind==='chest')openChest(near.id);else collectNode(near.id);
+  function nearbyTargets() {
+    const loc = currentLocation();
+    const targets = [
+      ...loc.npcs.map(npc => ({...npc,kind:'npc'})),
+      ...loc.chests.filter(chest => !chest.opened).map(chest => ({...chest,kind:'chest'})),
+      ...loc.nodes.filter(isNodeVisible).map(node => ({...node,kind:'node'}))
+    ];
+    return targets.filter(target => Math.abs(target.x-state.player.x)+Math.abs(target.y-state.player.y)<=1);
+  }
+
+  function activateTarget(target) {
+    if (target.kind === 'npc') talkToNpc(target);
+    else if (target.kind === 'chest') openChest(target.id);
+    else if (target.type === 'encounter') openRoadEvent(FRONTIER_ENCOUNTERS[target.id]);
+    else collectNode(target.id);
+  }
+
+  function interactWithTarget(id,kind) {
+    if (!canExplore()) return false;
+    const target = nearbyTargets().find(entry => entry.id===id && entry.kind===kind);
+    if (!target) return false;
+    activateTarget(target);
+    return true;
+  }
+
+  function interact() {
+    if (state.started && isVisible(ui.dialogue)) { nextDialogue(); return; }
+    if (!canExplore()) return;
+    const nearby = nearbyTargets();
+    const [dx,dy] = {left:[-1,0],right:[1,0],up:[0,-1],down:[0,1]}[state.player.facing] || [0,0];
+    const near = nearby.find(target => target.x===state.player.x+dx && target.y===state.player.y+dy) || nearby[0];
+    if (!near) { showToast('NOTHING TO INTERACT WITH'); beep(110); return; }
+    activateTarget(near);
   }
 
   function storyNodeReady(type){const required={totem:11,rescue:15,sunSeal:19,mirror:23,starKey:31,coreSigil:37};return state.questStage===(required[type]??state.questStage);}
@@ -1409,8 +2102,8 @@
     else if(state.questStage===36)queueDialogue('Prince Cael',['The servants are gone. Malachar stands alone beneath the throne. Remember: defeating him is only the door.']);
     else queueDialogue('Prince Cael',['For the first time in three centuries, these halls belong to no ruler. Keep them that way.']);
   }
-  function talkInnkeeper(){const p=state.player;if(p.hp===p.maxHp&&p.mp===p.maxMp){queueDialogue('Innkeeper Hobb',['You look painfully healthy. Come back after a cavern or two.']);return;}if(p.gold<20){queueDialogue('Innkeeper Hobb',['A bed and hot soup cost 20 gold. The stove is free if you stand nearby and look tragic.']);return;}if(confirm('Rest at the Frost Lantern Inn for 20 gold?')){p.gold-=20;p.hp=p.maxHp;p.mp=p.maxMp;state.rations=Math.min(9,state.rations+2);state.campedAt='';queueDialogue('Innkeeper Hobb',['Fresh blankets, hot soup, two packed rations, and no haunted armor before breakfast.']);chord([392,523,659]);}}
-  function talkArena(){if(state.questStage<14){queueDialogue('Arena Master Kesh',['The arena opens only to heroes recognized by Queen Maela.']);return;}if(state.inBattle)return;if(confirm('Fight a scaling arena champion? You keep the gold and EXP if you win.')){startBattle({id:`arena-${Date.now()}`,type:'arenaChampion',repeatable:true});}}
+  function talkInnkeeper(){const p=state.player;if(p.hp===p.maxHp&&p.mp===p.maxMp){queueDialogue('Innkeeper Hobb',['You look painfully healthy. Come back after a cavern or two.']);return;}if(p.gold<20){queueDialogue('Innkeeper Hobb',['A bed and hot soup cost 20 gold. The stove is free if you stand nearby and look tragic.']);return;}if(confirm(window.EmberfallI18n?.t('Rest at the Frost Lantern Inn for 20 gold?') ?? 'Rest at the Frost Lantern Inn for 20 gold?')){p.gold-=20;p.hp=p.maxHp;p.mp=p.maxMp;state.rations=Math.min(9,state.rations+2);state.campedAt='';queueDialogue('Innkeeper Hobb',['Fresh blankets, hot soup, two packed rations, and no haunted armor before breakfast.']);chord([392,523,659]);}}
+  function talkArena(){if(state.questStage<14){queueDialogue('Arena Master Kesh',['The arena opens only to heroes recognized by Queen Maela.']);return;}if(state.inBattle)return;if(confirm(window.EmberfallI18n?.t('Fight a scaling arena champion? You keep the gold and EXP if you win.') ?? 'Fight a scaling arena champion? You keep the gold and EXP if you win.')){startBattle({id:`arena-${Date.now()}`,type:'arenaChampion',repeatable:true});}}
 
   function talkSideQuest(id,speaker){const q=SIDE_QUESTS[id],sq=state.sideQuests[id];if(!q||!sq)return;const progress=Math.min(q.goal,cValue(q.counter));if(sq.status==='available'){sq.status='active';addLog(`Guild quest accepted: ${q.name}.`,true);queueDialogue(speaker,[q.desc,'Return when the work is complete. Progress already made will count.']);}
     else if(sq.status==='active'&&progress>=q.goal){sq.status='claimed';grantReward(q.reward,`${q.name} reward`);queueDialogue(speaker,['Excellent work. The guild has recorded the contract as complete.']);chord([523,659,784]);}
@@ -1467,18 +2160,25 @@
 
   function setBattleTheme(){
     [...ui.battle.classList].filter(name=>name.startsWith('biome-')).forEach(name=>ui.battle.classList.remove(name));
-    ui.battle.classList.add(`biome-${currentLocation().biome}`);
+    ui.battle.classList.add(`biome-${battleBiome()}`);
     const colors=currentJob().colors;ui.battleHero.style.setProperty('--hero-hair',colors[0]);ui.battleHero.style.setProperty('--hero-skin',colors[1]);ui.battleHero.style.setProperty('--hero-cloth',colors[2]);ui.battleHero.style.setProperty('--hero-accent',colors[3]);
+  }
+
+  function battleBiome() {
+    const run = state.trialRun;
+    const trial = run && TRIALS.get(run.id);
+    return trial?.variantBiomes?.[run.variant] || trial?.biome || currentLocation().biome;
   }
 
   function startBattle(enemy){
     const base=ENEMY_TYPES[enemy.type];if(!base)return;
     state.inBattle=true;state.battleLocked=false;state.guarding=false;state.activeEnemyId=enemy.id;
-    state.battleCombo=0;state.battleMaxCombo=0;state.battleMomentum=0;state.battleLastAction='';state.battleFlow=0;state.battleFlowReady=false;state.battleLastDamageType='';state.battleReactionCount=0;state.battlePerfects=0;state.battleDamageTaken=0;state.battleTurns=0;state.timingActive=false;state.battleStance='balanced';state.battleRange='mid';state.battleCompanionUsed=false;state.companionCooldown=0;state.reactionUsed=false;state.reactionReadied=false;state.parryPrimed=false;state.parryCooldown=0;state.battleRound=1;state.battlePhase=1;state.disadvantageNext=false;state.advantageNext=state.player.job==='rogue';state.player.stamina=state.player.maxStamina||100;state.player.barrier=0;state.environmentUsed=false;state.dodgePrimed=false;state.weaponTechniqueCooldown=0;state.battleSurface=null;state.battleTacticalReads=0;state.battleReadRound=0;state.battleEnvironment=BATTLE_ENVIRONMENTS[currentLocation().biome]||BATTLE_ENVIRONMENTS.grass;
-    const diff=difficultyData(),arenaScale=enemy.repeatable?Math.max(0,state.player.level-5):0,rawAttack=base.attack+arenaScale*2,hunt=state.huntStreak||0,huntEnemy=1+Math.min(.22,hunt*.024),huntAttack=1+Math.min(.16,hunt*.017),huntReward=huntRewardMult();
+    state.battleCombo=0;state.battleMaxCombo=0;state.battleMomentum=0;state.battleLastAction='';state.battleFlow=0;state.battleFlowReady=false;state.battleLastDamageType='';state.battleReactionCount=0;state.battlePerfects=0;state.battleDamageTaken=0;state.battleTurns=0;state.timingActive=false;state.battleStance='balanced';state.battleRange='mid';state.battleCompanionUsed=false;state.companionCooldown=0;state.reactionUsed=false;state.reactionReadied=false;state.parryPrimed=false;state.parryCooldown=0;state.battleRound=1;state.battlePhase=1;state.disadvantageNext=false;state.advantageNext=state.player.job==='rogue';state.player.stamina=state.player.maxStamina||100;state.player.barrier=0;state.environmentUsed=false;state.dodgePrimed=false;state.weaponTechniqueCooldown=0;state.battleSurface=null;state.battleTacticalReads=0;state.battleReadRound=0;state.battleEnvironment=BATTLE_ENVIRONMENTS[battleBiome()]||BATTLE_ENVIRONMENTS.grass;
+    state.battleTools = {spent:{}, coating:null, coatingUntil:0, snareUntil:0};
+    const diff=difficultyData(),arenaScale=enemy.trial?enemy.scale:enemy.repeatable?Math.max(0,state.player.level-5):0,rawAttack=base.attack+arenaScale*2,hunt=enemy.trial?0:state.huntStreak||0,huntEnemy=1+Math.min(.22,hunt*.024),huntAttack=1+Math.min(.16,hunt*.017),huntReward=huntRewardMult();
     const hp=Math.ceil((base.hp+arenaScale*18)*diff.enemyHp*huntEnemy);
     state.battleEnemy={id:enemy.id,type:enemy.type,name:base.name,hp,maxHp:hp,attack:Math.ceil(rawAttack*diff.enemyAttack*huntAttack),exp:Math.floor((base.exp+arenaScale*6)*diff.reward*huntReward),gold:[Math.floor((base.gold[0]+arenaScale*3)*diff.reward*huntReward),Math.floor((base.gold[1]+arenaScale*4)*diff.reward*huntReward)],boss:!!base.boss,sprite:base.sprite,repeatable:!!enemy.repeatable,dotTurns:0,dotDamage:0,dotName:'',stunned:false,broken:false,stagger:0,ward:0,intent:null,nextIntent:null,armor:10+Math.floor(rawAttack/5)+(base.boss?2:0)+diff.enemyArmor,initiative:Math.floor(rawAttack/6)+(base.boss?1:0),phase:1,elite:null,elite2:null};
-    if(!base.boss&&state.questStage>=6){
+    if(!base.boss&&state.questStage>=6&&!enemy.trial){
       const eliteChance=Math.min(.88,diff.eliteChance+state.questStage*.007+(state.huntStreak||0)*.012);
       if(Math.random()<eliteChance){
         const ids=Object.keys(ELITE_TRAITS),first=ids[randomBetween(0,ids.length-1)];
@@ -1525,10 +2225,11 @@
       const potionLocked=action==='potion'&&(p.potions<1||p.hp>=p.maxHp);
       const bombLocked=action==='bomb'&&p.bombs<1;
       const inspireLocked=action==='inspire'&&state.inspiration<1;
-      const locked=disabled||skill1Locked||skill2Locked||burstLocked||dodgeLocked||parryLocked||executeLocked||techniqueLocked||environmentLocked||companionLocked||reactionLocked||potionLocked||bombLocked||inspireLocked;
+      const fieldLock=Object.hasOwn(FIELD_COST,action) ? fieldToolBlock(action) : '';
+      const locked=disabled||skill1Locked||skill2Locked||burstLocked||dodgeLocked||parryLocked||executeLocked||techniqueLocked||environmentLocked||companionLocked||reactionLocked||potionLocked||bombLocked||inspireLocked||!!fieldLock;
       let reason='';
       if(disabled)reason='WAIT FOR TURN';else if(skill1Locked||skill2Locked)reason=(p.job==='cleric'&&action==='skill2'&&p.hp>=p.maxHp)?'HP ALREADY FULL':'NOT ENOUGH MP';else if(potionLocked)reason=p.potions<1?'NO POTIONS':'HP ALREADY FULL';else if(bombLocked)reason='NO BOMBS';else if(inspireLocked)reason='NO INSPIRATION';else if(burstLocked)reason='NEEDS 100 MOMENTUM';else if(dodgeLocked||parryLocked||techniqueLocked)reason='RESOURCE / COOLDOWN';else if(executeLocked)reason='NO EXECUTION OPENING';else if(environmentLocked)reason='ENVIRONMENT SPENT';else if(companionLocked)reason='COMPANION RECHARGING';else if(reactionLocked)reason='REACTION SPENT';
-      button.disabled=locked;button.style.opacity=locked?'.55':'1';if(reason)button.title=reason;else button.removeAttribute('title');
+      button.disabled=locked;button.style.opacity=locked?'.55':'1';if(reason||fieldLock)button.title=reason||fieldLock;else button.removeAttribute('title');
     });
     ui.burstBtn.classList.toggle('ready',state.battleMomentum>=100&&!disabled);
     if(ui.executeBtn)ui.executeBtn.classList.toggle('ready',executeReady()&&!disabled);
@@ -1578,6 +2279,7 @@
   }
 
   function updateBattleUi(){
+    updateFieldTools();
     const enemy=state.battleEnemy;if(!enemy)return;
     ui.enemyName.textContent=enemy.name.toUpperCase();ui.battle.classList.toggle('elite-battle',!!enemy.elite);ui.battle.classList.toggle('nemesis-battle',!!enemy.elite2);ui.enemyHpText.textContent=`${Math.max(0,enemy.hp)} / ${enemy.maxHp} HP`;
     ui.enemyHpBar.style.width=`${Math.max(0,enemy.hp/enemy.maxHp*100)}%`;const transient=[...ui.enemySprite.classList].filter(name=>['hit-anim','attack-anim','skill-anim'].includes(name));ui.enemySprite.className=`enemy-sprite ${enemy.sprite}${enemy.stunned?' staggered':''}`;transient.forEach(name=>ui.enemySprite.classList.add(name));
@@ -1593,9 +2295,10 @@
   function spendMp(cost){if(state.player.mp<cost){ui.battleLog.textContent=`Not enough MP. Need ${cost}.`;beep(90);return false;}state.player.mp-=cost;if(state.companion==='lyss'&&Math.random()<.22){state.player.mp=Math.min(state.player.maxMp,state.player.mp+1);showToast('LYSS RECOVERS 1 MP');}return true;}
 
   function animateClass(element,className,duration=460){element.classList.remove(className);void element.offsetWidth;element.classList.add(className);setTimeout(()=>element.classList.remove(className),duration);}
-  function flashBattle(red=false){ui.battleFlash.className=`battle-flash${red?' red':''}`;void ui.battleFlash.offsetWidth;ui.battleFlash.classList.add('flash');setTimeout(()=>ui.battleFlash.className='battle-flash',320);}
+  function flashBattle(red=false){if(document.body.matches('.pref-fx-flash-off,.pref-reduced-motion')||matchMedia('(prefers-reduced-motion: reduce)').matches)return;ui.battleFlash.className=`battle-flash${red?' red':''}`;void ui.battleFlash.offsetWidth;ui.battleFlash.classList.add('flash');setTimeout(()=>ui.battleFlash.className='battle-flash',320);}
   function spawnFx(kind,text='',target='enemy'){
     window.dispatchEvent(new CustomEvent('emberfall:fx',{detail:{kind,text,target}}));
+    if(['word','heal','number'].includes(kind)&&document.body.classList.contains('pref-fx-text-off'))return;
     const fx=document.createElement('span');
     if(kind==='slash')fx.className='fx-slash';else if(kind==='burst')fx.className='fx-burst';else if(kind==='word'){fx.className='fx-word';fx.textContent=text;}else{fx.className=`fx-number${kind==='heal'?' heal':''}${target==='hero'&&kind!=='heal'?' hero-damage':''}`;fx.textContent=text;fx.style.left=target==='hero'?'22%':'72%';fx.style.top=target==='hero'?'37%':'29%';}
     ui.battleFx.appendChild(fx);setTimeout(()=>fx.remove(),950);
@@ -1610,8 +2313,110 @@
     if(state.battleFlow>=100&&!state.battleFlowReady){state.battleFlowReady=true;spawnFx('word','FLOW SURGE READY');showToast('FLOW SURGE READY');}
   }
 
+  const FIELD_COST = {oil:18, ignite:12, douse:14, snare:22};
+  const FIELD_LABELS = {oil:'Throw oil barrel', ignite:'Cast a spark', douse:'Douse with water', snare:'Set a snare'};
+
+  function activeCoating() {
+    const tools = state.battleTools;
+    return tools && tools.coatingUntil>state.battleRound ? tools.coating : null;
+  }
+
+  function snareArmed() {
+    return (state.battleTools?.snareUntil || 0)>state.battleRound;
+  }
+
+  function fieldToolBlock(action) {
+    const tools = state.battleTools;
+    if (!tools || tools.spent[action]) return 'Tool spent this fight';
+    if (state.player.stamina<FIELD_COST[action]) return 'Not enough Stamina';
+    if (action==='ignite' && activeCoating()!=='oil') return 'Throw oil first';
+    if (action==='snare' && snareArmed()) return 'A snare is already set';
+    return '';
+  }
+
+  function updateFieldTools() {
+    for (const [action,label] of Object.entries(FIELD_LABELS)) {
+      const button = document.querySelector(`[data-action="${action}"]`);
+      if (button) button.textContent = `${label} · ${FIELD_COST[action]} STA`;
+    }
+    const status = document.getElementById('oilStatus');
+    if (!status) return;
+    const coating = activeCoating();
+    const coatingText = coating==='oil' ? 'Oiled enemy · Fire or a spark will detonate it.'
+      : coating==='water' ? 'Soaked enemy · Arcane shocks, frost binds, and fire makes steam.' : '';
+    const trapText = snareArmed() ? 'Snare armed · Stops a strike or weakens an ultimate.' : '';
+    status.textContent = [coatingText,trapText].filter(Boolean).join(' ') || 'Field tools can each be used once per fight.';
+  }
+
+  function useFieldTool(action) {
+    if (fieldToolBlock(action)) return false;
+    const tools = state.battleTools;
+    tools.spent[action] = true;
+    state.player.stamina -= FIELD_COST[action];
+    advanceCombo(action,action==='ignite'?12:5);
+    if (action==='oil') {
+      tools.coating = 'oil';
+      tools.coatingUntil = state.battleRound+3;
+      ui.battleLog.textContent = 'The barrel breaks and coats the enemy in oil.';
+      spawnFx('word','OILED');
+      const enemy = state.battleEnemy;
+      if (state.battleSurface?.type==='fire' || (enemy.dotTurns>0 && ['burn','starfire'].includes(enemy.dotName))) {
+        applyEnemyDamage(1,'The existing flames catch the oil!',{type:'fire',slash:false});
+      }
+    } else if (action==='ignite') {
+      applyEnemyDamage(3+state.player.level,'Your spark catches for {damage} damage!',{type:'fire',stagger:6,slash:false});
+    } else if (action==='douse') {
+      tools.coating = 'water';
+      tools.coatingUntil = state.battleRound+3;
+      if (state.battleSurface?.type==='fire') state.battleSurface = null;
+      const enemy = state.battleEnemy;
+      if (['burn','starfire'].includes(enemy.dotName)) enemy.dotTurns = 0;
+      ui.battleLog.textContent = 'Water soaks the enemy and puts out any flames on the field.';
+      spawnFx('word','SOAKED');
+    } else {
+      tools.snareUntil = state.battleRound+3;
+      ui.battleLog.textContent = 'You set a snare in the path of the next attack.';
+      spawnFx('word','SNARE ARMED');
+    }
+    return true;
+  }
+
+  function fieldReaction(type) {
+    const coating = activeCoating(), tools = state.battleTools;
+    let reaction = null;
+    if (coating==='oil' && type==='fire') {
+      state.battleSurface = {type:'fire',turns:3};
+      reaction = {name:'OIL BLAST',extra:14+state.player.level*4,stagger:42};
+    } else if (coating==='water' && type==='arcane') {
+      reaction = {name:'CONDUCTIVE SHOCK',extra:8+state.player.level*2,stagger:32};
+    } else if (coating==='water' && type==='frost') {
+      tools.snareUntil = state.battleRound+3;
+      reaction = {name:'ICE BIND',extra:4+state.player.level,stagger:22};
+    } else if (coating==='water' && type==='fire') {
+      state.advantageNext = true;
+      reaction = {name:'STEAM VEIL',extra:0,stagger:12};
+    }
+    if (!reaction) return null;
+    tools.coating = null;
+    tools.coatingUntil = 0;
+    window.dispatchEvent(new CustomEvent('emberfall:fieldcombo',{detail:{name:reaction.name}}));
+    spawnFx('word',reaction.name);
+    if (reaction.name==='OIL BLAST') {
+      spawnFx('burst','fire');
+      flashBattle();
+      shakeBattle(9);
+    }
+    return reaction;
+  }
+
   function applyEnemyDamage(amount,text,options={}){
     const enemy=state.battleEnemy,wasBroken=!!enemy.broken,previousType=state.battleLastDamageType||'',flowSurge=!!state.battleFlowReady;if(options.skill&&options.prepared!==false&&state.preparedMagic){amount*=1.18;state.preparedMagic=false;showToast('PREPARED BONUS');}if(options.skill){if(state.player.job==='arcanist')amount*=1.08;if(state.player.job==='spellblade')amount*=1.05;amount*=1+(equippedRelic()?.spellPower||0)+affixBonus('skill')+(hasTalent('spellEcho')?.10:0);}const damageType=options.type||'physical';let reaction='';
+    const field = fieldReaction(damageType);
+    if (field) {
+      amount += field.extra;
+      options.stagger = (options.stagger || 8)+field.stagger;
+      text = `${field.name}! ${text}`;
+    }
     if(previousType&&previousType!==damageType){const pair=[previousType,damageType].sort().join('+');if(pair==='fire+poison'){amount*=1.20;reaction='COMBUSTION';options.stagger=(options.stagger||8)+18;}else if(pair==='arcane+radiant'){amount*=1.18;reaction='VEILFLARE';options.stagger=(options.stagger||8)+14;}else if(pair==='frost+physical'){amount*=1.15;reaction='SHATTER';options.stagger=(options.stagger||8)+25;}else{amount*=1.08;reaction='CHAIN REACTION';options.stagger=(options.stagger||8)+8;}state.battleReactionCount=(state.battleReactionCount||0)+1;state.battleMomentum=Math.min(100,state.battleMomentum+8);}
     if(flowSurge){amount*=1.25;options.stagger=(options.stagger||8)+15;state.battleFlow=0;state.battleFlowReady=false;text=`FLOW SURGE! ${text}`;spawnFx('word','FLOW SURGE');}
     state.battleLastDamageType=damageType;const affinity=affinityMultiplier(enemy,damageType);amount*=affinity*(1+runeDamageBonus(damageType));if(sigilIs('catalyst')&&['fire','arcane','radiant','poison'].includes(damageType))amount*=1.12;if(sigilIs('reaver')&&enemy.hp/enemy.maxHp<.35)amount*=1.15;if(wasBroken)amount*=sigilIs('rupture')?1.38:1.25;if(hasTalent('bloodRush')&&state.player.hp<=state.player.maxHp*.5)amount*=1.12;let damage=Math.max(1,Math.floor(amount));
@@ -1757,7 +2562,7 @@
     shakeBattle(7);return true;
   }
   function useDodge(){const p=state.player,cost=dodgeCost();if((p.stamina||0)<cost)return false;p.stamina-=cost;state.dodgePrimed=true;state.battleRange=state.battleRange==='close'?'mid':'far';advanceCombo('dodge',10);ui.battleLog.textContent=`You break away to ${state.battleRange.toUpperCase()} range and prepare to evade the next attack.`;spawnFx('word','DODGE READY');animateClass(ui.battleHero,'dodge-anim',520);return true;}
-  function shakeBattle(power=5){window.Emberfall2D?.shake?.(power);if(!ui.battle)return;ui.battle.style.setProperty('--shake',`${power}px`);ui.battle.classList.remove('camera-shake');void ui.battle.offsetWidth;ui.battle.classList.add('camera-shake');setTimeout(()=>ui.battle.classList.remove('camera-shake'),420);}
+  function shakeBattle(power=5){if(document.body.matches('.pref-fx-shake-off,.pref-reduced-motion')||matchMedia('(prefers-reduced-motion: reduce)').matches)return;window.Emberfall2D?.shake?.(power);if(!ui.battle)return;ui.battle.style.setProperty('--shake',`${power}px`);ui.battle.classList.remove('camera-shake');void ui.battle.offsetWidth;ui.battle.classList.add('camera-shake');setTimeout(()=>ui.battle.classList.remove('camera-shake'),420);}
 
   function finishPlayerTurn(){
     const enemy=state.battleEnemy;state.battleTurns+=1;updateBattleUi();if(enemy.hp<=0){state.battleLocked=true;setBattleButtons(true);setTimeout(victory,430);return;}
@@ -1766,6 +2571,7 @@
 
   function battleAction(action){
     if(!state.inBattle||!state.battleEnemy||state.battleLocked||state.timingActive)return;
+    if(Object.hasOwn(FIELD_COST,action)&&fieldToolBlock(action))return;
     const p=state.player;let acted=false;
     const commitAction=()=>{rewardTacticalRead(action);window.dispatchEvent(new CustomEvent('emberfall:action',{detail:{action}}));};
     state.guarding=false;state.battleActiveActor='hero';
@@ -1778,6 +2584,7 @@
     if(action==='parry'){acted=useParry();}
     if(action==='execute'){acted=useExecution();}
     if(action==='environment'){acted=useEnvironment();}
+    if(Object.hasOwn(FIELD_COST,action)){acted=useFieldTool(action);}
     if(action==='potion'){if(p.potions<1){ui.battleLog.textContent='Your potion pouch is empty.';beep(90);return;}if(p.hp>=p.maxHp){ui.battleLog.textContent='Your HP is already full.';beep(90);return;}p.potions-=1;const healed=Math.min(Math.floor((30+p.level*3)*(1+(runestone().healing||0))),p.maxHp-p.hp);p.hp+=healed;advanceCombo('potion',2);ui.battleLog.textContent=`You recover ${healed} HP.`;spawnFx('heal',`+${healed}`,'hero');chord([523,659]);acted=true;}
     if(action==='bomb'){if(p.bombs<1){ui.battleLog.textContent='You have no Crown Bombs.';beep(90);return;}p.bombs-=1;advanceCombo('bomb',15);const damage=34+p.level*5+randomBetween(0,10);applyEnemyDamage(damage,'The Crown Bomb explodes for {damage} piercing damage!',{stagger:32,flash:true,slash:false,type:'fire'});spawnFx('burst');chord([110,165,82]);acted=true;}
     if(action==='burst')acted=useBurst();
@@ -1797,11 +2604,32 @@
     const traits=enemyTraits(enemy),regen=traits.reduce((sum,t)=>sum+(t.regen||0),0);if(regen){const heal=Math.max(3,Math.floor(enemy.maxHp*regen));enemy.hp=Math.min(enemy.maxHp,enemy.hp+heal);spawnFx('heal',`+${heal}`,'enemy');}
     if(enemy.dotTurns>0){const dotType=({burn:'fire',starfire:'fire',poison:'poison',venom:'poison'})[enemy.dotName]||'physical';enemy.dotTurns-=1;const dealt=applyPassiveDamage(enemy.dotDamage,'',dotType);ui.battleLog.textContent=`${enemy.dotName} deals ${dealt} damage to ${enemy.name}.`;updateBattleUi();if(enemy.hp<=0){setTimeout(victory,520);return;}}
     if(enemy.stunned){enemy.stunned=false;ui.battleLog.textContent=`${enemy.name} is staggered and loses the turn!`;spawnFx('word','OPENING!');chooseEnemyIntent();state.battleActiveActor='hero';state.battleRound+=1;p.stamina=Math.min(p.maxStamina,p.stamina+18+(hasTalent('ironPulse')?6:0));state.battleLocked=false;setBattleButtons(false);updateBattleUi();return;}
-    const intent=enemy.intent||'attack';window.dispatchEvent(new CustomEvent('emberfall:enemyaction',{detail:{intent,name:enemy.name}}));
+    const intent=enemy.intent||'attack';
+    const trapped=snareArmed() && ['attack','heavy','sweep','ultimate'].includes(intent);
+    if (trapped) {
+      state.battleTools.snareUntil = 0;
+      enemy.stagger = Math.min(95,enemy.stagger+24);
+      spawnFx('word','SNARE TRIGGERED');
+      window.dispatchEvent(new CustomEvent('emberfall:fieldcombo',{detail:{name:'SNARE TRIGGERED'}}));
+      if (intent!=='ultimate') {
+        ui.battleLog.textContent = 'The snare catches the enemy and stops its attack.';
+        state.guarding = false;
+        chooseEnemyIntent();
+        state.battleActiveActor = 'hero';
+        state.battleRound += 1;
+        p.stamina = Math.min(p.maxStamina,p.stamina+18+(hasTalent('ironPulse')?6:0));
+        state.battleLocked = false;
+        setBattleButtons(false);
+        updateBattleUi();
+        return;
+      }
+    }
+    window.dispatchEvent(new CustomEvent('emberfall:enemyaction',{detail:{intent,name:enemy.name}}));
     if(intent==='mend'){const heal=Math.max(8,Math.floor(enemy.maxHp*.14));enemy.hp=Math.min(enemy.maxHp,enemy.hp+heal);ui.battleLog.textContent=`${enemy.name} gathers dark energy and restores ${heal} HP.`;spawnFx('heal',`+${heal}`,'enemy');animateClass(ui.enemySprite,'skill-anim');}
     else if(intent==='brace'){enemy.ward=.5;ui.battleLog.textContent=`${enemy.name} raises an Iron Ward. Its next damage taken is reduced.`;spawnFx('word','WARD');}
     else {
       let multiplier=1,label='attacks';if(intent==='heavy'){multiplier=1.52;label='uses Crushing Blow';}if(intent==='sweep'){multiplier=state.battleRange==='far'?.72:state.battleRange==='close'?1.48:1.15;label='uses a Wide Sweep';}if(intent==='hex'){multiplier=.72;label='casts a Dread Hex';}if(intent==='drain'){multiplier=.82;label='tears at your mana';}if(intent==='ultimate'){multiplier=1.92+(enemy.phase-1)*.12;label='unleashes Crown Catastrophe';}
+      if (trapped) multiplier *= .6;
       if(state.parryPrimed){
         const parryAbility=Math.max(abilityMod('str'),abilityMod('dex')),parryMod=parryAbility+Math.floor(p.level/4)+(hasTalent('duelistGuard')?2:0),parryRoll=rollD20(),parryTotal=parryRoll+parryMod,parryDC=11+Math.floor(enemy.attack/7)+(intent==='ultimate'?4:intent==='heavy'?2:0);showBattleRoll('PARRY',parryRoll,parryMod,parryTotal);state.parryPrimed=false;
         if(parryRoll===20||(parryRoll!==1&&parryTotal>=parryDC)){
@@ -1842,7 +2670,20 @@
   function showLootReveal(rank,gold,exp,drops=[]){if(!ui.lootReveal||!ui.lootRevealItems)return;ui.lootRevealTitle.textContent=`RANK ${rank} · ${gold} GOLD · ${exp} EXP`;ui.lootRevealItems.innerHTML=drops.length?drops.map(d=>`<span class="loot-line rarity-${d.rarity||'rare'}"><b>${escapeHtml(d.kind)}</b><strong>${escapeHtml(d.name)}</strong></span>`).join(''):'<span class="loot-line common"><b>ROAD SPOILS</b><strong>No rare drop this victory</strong></span>';ui.lootReveal.classList.remove('hidden');void ui.lootReveal.offsetWidth;ui.lootReveal.classList.add('show');setTimeout(()=>{ui.lootReveal.classList.remove('show');ui.lootReveal.classList.add('hidden');},2100);}
 
   function victory(){
-    const loc=currentLocation(),enemy=state.battleEnemy;if(!enemy)return;const enemyRecord=!enemy.repeatable?loc.enemies.find(e=>e.id===state.activeEnemyId):null;if(enemyRecord)enemyRecord.defeated=true;
+    const loc=currentLocation(),enemy=state.battleEnemy;if(!enemy)return;
+    if (state.trialRun?.phase==='battle') {
+      const turns = state.battleTurns;
+      ui.battleLog.textContent = 'ROUND WON';
+      showToast('ROUND WON');
+      spawnFx('word','ROUND WON');
+      setTimeout(() => {
+        if (state.battleEnemy!==enemy) return;
+        endBattle();
+        finishTrialRound({turns});
+      },950);
+      return;
+    }
+    const enemyRecord=!enemy.repeatable?loc.enemies.find(e=>e.id===state.activeEnemyId):null;if(enemyRecord)enemyRecord.defeated=true;
     let rank='C',multiplier=1;if((state.battleDamageTaken===0&&state.battlePerfects>=1&&state.battleMaxCombo>=4)||(state.battleTacticalReads>=3&&state.battleMaxCombo>=4)){rank='S';multiplier=1.5;}else if(state.battlePerfects>=1||state.battleMaxCombo>=5||state.battleTacticalReads>=2){rank='A';multiplier=1.28;}else if(state.battleMaxCombo>=3||state.battleDamageTaken<state.player.maxHp*.25||state.battleTacticalReads>=1){rank='B';multiplier=1.12;}
     state.huntStreak=Math.min(12,(state.huntStreak||0)+1);state.huntBest=Math.max(state.huntBest||0,state.huntStreak);const huntCache=state.huntStreak%3===0?24+state.huntStreak*7:0;const nemesisGold=enemy.elite2&&hasTalent('nemesisHunter')?1.2:1,baseGold=randomBetween(enemy.gold[0],enemy.gold[1]),readBonus=1+Math.min(.15,(state.battleTacticalReads||0)*.04),gold=Math.floor(baseGold*multiplier*(hasTalent('roadFortune')?1.15:1)*nemesisGold*readBonus)+huntCache;state.player.gold+=gold;state.totalGoldEarned+=gold;state.totalBattles+=1;if(enemy.elite)state.eliteVictories=(state.eliteVictories||0)+1;if(enemy.elite2)state.nemesisVictories=(state.nemesisVictories||0)+1;
     const exp=Math.floor(enemy.exp*(enemy.elite2?1.08:1));gainExp(exp);
@@ -1855,9 +2696,9 @@
   }
 
   function processVictory(type,repeatable=false){
-    if(type==='mossSlime'){if(state.questStage===1)state.counters.moss+=1;if(Math.random()<.35)state.counters.herbs+=1;}
-    if(type==='thornWolf'&&state.questStage===4)state.counters.wolves+=1;
-    if(['sewerRat','sludge'].includes(type)){state.counters.sewerKills+=1;if(state.questStage===7&&state.keyItems.duskCrystals<4){state.keyItems.duskCrystals+=1;addLog(`Recovered a Dusk Crystal (${state.keyItems.duskCrystals}/4).`,true);}}
+    if(type==='mossSlime'){if(state.questStage===1&&state.location==='moonmere')state.counters.moss+=1;if(Math.random()<.35)state.counters.herbs+=1;}
+    if(type==='thornWolf'&&state.questStage===4&&state.location==='whisperwood')state.counters.wolves+=1;
+    if(['sewerRat','sludge'].includes(type)){state.counters.sewerKills+=1;if(state.questStage===7&&state.location==='sewers'&&state.keyItems.duskCrystals<4){state.keyItems.duskCrystals+=1;addLog(`Recovered a Dusk Crystal (${state.keyItems.duskCrystals}/4).`,true);}}
     if(type==='sewerTyrant'&&state.questStage===8)setStage(9,'The Sewer Tyrant is defeated. Return to Mayor Orin.');
     if(type==='mireHydra'&&state.questStage===12)setStage(13,'The Mire Hydra is defeated. Return to Brother Ivo.');
     if(type==='oreGolem'&&Math.random()<.4)state.counters.ore+=1;
@@ -1865,11 +2706,11 @@
     if(type==='duneScarab'){state.counters.shells+=1;addLog('A Sun Shell was recovered from the scarab.',true);}
     if(type==='sunWyrm'&&state.questStage===20)setStage(21,'The Sun Command is yours. Return to Archivist Lyra.');
     if(type==='prismGolem'&&state.questStage===24)setStage(25,'The Glass Temple is still. Return to Oracle Suri.');
-    if(type==='frostShade'&&state.questStage===27)state.counters.shades+=1;
+    if(type==='frostShade'&&state.questStage===27&&state.location==='frosthollow')state.counters.shades+=1;
     if(type==='crystalCrawler'&&Math.random()<.45)state.counters.crystals+=1;
     if(type==='iceKnight'&&state.questStage===28)setStage(29,'Edrin is free. Return to Warden Freya.');
     if(type==='tempestRoc'&&state.questStage===32)setStage(33,'The Tempest Roc is defeated. Return to Astronomer Vey.');
-    if(['emberGuard','ashMage'].includes(type)&&state.questStage===35)state.counters.guards+=1;
+    if(['emberGuard','ashMage'].includes(type)&&state.questStage===35&&state.location==='citadel')state.counters.guards+=1;
     if(type==='malachar'&&state.questStage===36)setStage(37,'Malachar is defeated. Enter the Crown Core.');
     if(type==='crownDevourer'&&state.questStage===38)setStage(39,'The Crown Devourer is sealed. Dawn returns.');
     if(type==='arenaChampion'&&repeatable){state.counters.arenaWins+=1;addLog(`Arena victory ${state.counters.arenaWins}.`,true);}
@@ -1891,12 +2732,22 @@
     updateHud();
   }
 
-  function defeat(){const p=state.player;p.hp=p.maxHp;p.mp=p.maxMp;const lostHunt=state.huntStreak||0;state.huntStreak=0;const loss=Math.min(p.gold,Math.max(10,Math.floor(p.gold*.1)));p.gold-=loss;const loc=currentLocation(),respawn=loc.shrine||loc.start;p.x=respawn.x;p.y=respawn.y;ui.battleLog.textContent=`The Seven Roads pull you back from defeat. You lose ${loss} gold${lostHunt?` and Hunt x${lostHunt}`:''}.`;addLog(`You awaken in ${loc.name}. ${loss} gold was lost.${lostHunt?` Hunt Chain x${lostHunt} ended.`:''}`);setTimeout(endBattle,1000);}
-  function endBattle(){cancelAnimationFrame(state.timingFrame);state.timingActive=false;window.dispatchEvent(new CustomEvent('emberfall:battleend'));state.inBattle=false;state.battleEnemy=null;state.activeEnemyId=null;state.battleLocked=false;state.guarding=false;state.battleCombo=0;state.battleMaxCombo=0;state.battleMomentum=0;state.battleLastAction='';state.battleFlow=0;state.battleFlowReady=false;state.battleLastDamageType='';state.battleReactionCount=0;state.battlePerfects=0;state.battleDamageTaken=0;state.battleTurns=0;state.battleStance='balanced';state.battleRange='mid';state.battleCompanionUsed=false;state.companionCooldown=0;state.reactionUsed=false;state.reactionReadied=false;state.parryPrimed=false;state.parryCooldown=0;state.battleRound=1;state.battlePhase=1;state.battleEnvironment=null;state.environmentUsed=false;state.dodgePrimed=false;state.weaponTechniqueCooldown=0;state.battleSurface=null;state.battleTacticalReads=0;state.battleReadRound=0;state.player.stamina=state.player.maxStamina||100;state.player.barrier=0;state.initiativeOrder=[];state.battleActiveActor='hero';state.advantageNext=false;state.disadvantageNext=false;state.player.attackBuffTurns=0;state.player.evasionTurns=0;ui.timingPanel.classList.add('hidden');ui.battleFx.innerHTML='';ui.battle.classList.remove('elite-battle','nemesis-battle','execution-cinematic');ui.battle.classList.add('hidden');setBattleButtons(false);updateHud();saveGame(true);}
+  function defeat(){
+    const p=state.player;
+    if (state.trialRun?.phase==='battle') {
+      p.hp = Math.ceil(p.maxHp*.35);
+      p.mp = Math.max(p.mp,Math.ceil(p.maxMp*.20));
+      settleTrial(false);
+      endBattle();
+      updateTrials(true);
+      return;
+    }
+    p.hp=p.maxHp;p.mp=p.maxMp;const lostHunt=state.huntStreak||0;state.huntStreak=0;const loss=Math.min(p.gold,Math.max(10,Math.floor(p.gold*.1)));p.gold-=loss;const loc=currentLocation(),respawn=loc.shrine||loc.start;p.x=respawn.x;p.y=respawn.y;ui.battleLog.textContent=`The Seven Roads pull you back from defeat. You lose ${loss} gold${lostHunt?` and Hunt x${lostHunt}`:''}.`;addLog(`You awaken in ${loc.name}. ${loss} gold was lost.${lostHunt?` Hunt Chain x${lostHunt} ended.`:''}`);setTimeout(endBattle,1000);}
+  function endBattle(){cancelAnimationFrame(state.timingFrame);state.timingActive=false;window.dispatchEvent(new CustomEvent('emberfall:battleend'));state.inBattle=false;state.battleEnemy=null;state.activeEnemyId=null;state.battleLocked=false;state.guarding=false;state.battleCombo=0;state.battleMaxCombo=0;state.battleMomentum=0;state.battleLastAction='';state.battleFlow=0;state.battleFlowReady=false;state.battleLastDamageType='';state.battleReactionCount=0;state.battlePerfects=0;state.battleDamageTaken=0;state.battleTurns=0;state.battleStance='balanced';state.battleRange='mid';state.battleCompanionUsed=false;state.companionCooldown=0;state.reactionUsed=false;state.reactionReadied=false;state.parryPrimed=false;state.parryCooldown=0;state.battleRound=1;state.battlePhase=1;state.battleEnvironment=null;state.battleTools=null;state.environmentUsed=false;state.dodgePrimed=false;state.weaponTechniqueCooldown=0;state.battleSurface=null;state.battleTacticalReads=0;state.battleReadRound=0;state.player.stamina=state.player.maxStamina||100;state.player.barrier=0;state.initiativeOrder=[];state.battleActiveActor='hero';state.advantageNext=false;state.disadvantageNext=false;state.player.attackBuffTurns=0;state.player.evasionTurns=0;ui.timingPanel.classList.add('hidden');ui.battleFx.innerHTML='';ui.battle.classList.remove('elite-battle','nemesis-battle','execution-cinematic');ui.battle.classList.add('hidden');setBattleButtons(false);updateHud();saveGame(true);}
 
   function gainExp(amount){const p=state.player;p.exp+=amount;while(p.exp>=p.nextExp){p.exp-=p.nextExp;p.level+=1;p.nextExp=Math.floor(p.nextExp*1.29);p.maxHp+=currentJob().hp>=45?8:6;p.hp=p.maxHp;p.maxMp+=currentJob().mp>=22?4:3;p.mp=p.maxMp;p.baseAttack+=1;if(p.level%3===0)p.defense+=1;if(p.level%2===0){p.talentPoints=(p.talentPoints||0)+1;addLog(`The Road Constellation grants 1 Ascendant point.`,true);}addLog(`Level up! Rowan reached level ${p.level}.`,true);showToast(`LEVEL ${p.level}!`);chord([523,659,784,1047]);}updateHud();}
 
-  function finishStory(){state.endingSeen=true;state.playSeconds=currentPlaySeconds();sessionStartedAt=Date.now();ui.endingText.textContent='Dusk remembers, Sun reveals, Frost restrains, and Star chooses. Together they close the Ember Crown—not under a ruler, but under the shared will of every village and city you saved.';const claimed=Object.values(state.sideQuests).filter(q=>q.status==='claimed').length,d=difficultyData();ui.endingStats.innerHTML=`<div><span>PLAY TIME</span><strong>${formatTime(state.playSeconds)}</strong></div><div><span>WORLD TIER</span><strong>${d.tier} · ${d.name}</strong></div><div><span>JOB</span><strong>${escapeHtml(currentJob().name)}</strong></div><div><span>COMPANION</span><strong>${escapeHtml(companion()?.name||'None')}</strong></div><div><span>BOND</span><strong>${state.companionBond||0} · ${bondRank()}</strong></div><div><span>CHECKS</span><strong>${state.checksSucceeded}/${state.checksAttempted}</strong></div><div><span>RENOWN</span><strong>${state.renown}</strong></div><div><span>CHOICES</span><strong>${state.choicesMade}</strong></div><div><span>RELICS</span><strong>${state.player.relics.length}</strong></div><div><span>RUNESTONES</span><strong>${state.player.runestones?.length||1}</strong></div><div><span>SKILL SIGILS</span><strong>${state.player.skillSigils?.length||1}</strong></div><div><span>PARTY DOCTRINE</span><strong>${partyTactic().name}</strong></div><div><span>EXECUTIONS</span><strong>${state.executions||0}</strong></div><div><span>NEMESIS WINS</span><strong>${state.nemesisVictories||0}</strong></div><div><span>ELITE WINS</span><strong>${state.eliteVictories||0}</strong></div><div><span>CONSTELLATION</span><strong>${talentCount()}/${Object.keys(TALENTS).length}</strong></div><div><span>LEVEL</span><strong>${state.player.level}</strong></div><div><span>VICTORIES</span><strong>${state.totalBattles}</strong></div><div><span>WEAPONS</span><strong>${state.player.weapons.length}</strong></div><div><span>GUILD QUESTS</span><strong>${claimed}/6</strong></div><div><span>LORE</span><strong>${state.counters.lore}/${TOTAL_LORE}</strong></div><div><span>AREAS</span><strong>18</strong></div><div><span>STORY</span><strong>100%</strong></div>`;ui.ending.classList.remove('hidden');addLog('The Ember Crown is sealed by the will of the Seven Roads.',true);chord([392,523,659,784,1047,1319]);saveGame(true);}
+  function finishStory(){state.endingSeen=true;state.playSeconds=currentPlaySeconds();sessionStartedAt=Date.now();ui.endingText.textContent='Dusk remembers, Sun reveals, Frost restrains, and Star chooses. Together they close the Ember Crown—not under a ruler, but under the shared will of every village and city you saved.';const claimed=Object.values(state.sideQuests).filter(q=>q.status==='claimed').length,d=difficultyData();ui.endingStats.innerHTML=`<div><span>PLAY TIME</span><strong>${formatTime(state.playSeconds)}</strong></div><div><span>WORLD TIER</span><strong>${d.tier} · ${d.name}</strong></div><div><span>JOB</span><strong>${escapeHtml(currentJob().name)}</strong></div><div><span>COMPANION</span><strong>${escapeHtml(companion()?.name||'None')}</strong></div><div><span>BOND</span><strong>${state.companionBond||0} · ${bondRank()}</strong></div><div><span>CHECKS</span><strong>${state.checksSucceeded}/${state.checksAttempted}</strong></div><div><span>RENOWN</span><strong>${state.renown}</strong></div><div><span>CHOICES</span><strong>${state.choicesMade}</strong></div><div><span>RELICS</span><strong>${state.player.relics.length}</strong></div><div><span>RUNESTONES</span><strong>${state.player.runestones?.length||1}</strong></div><div><span>SKILL SIGILS</span><strong>${state.player.skillSigils?.length||1}</strong></div><div><span>PARTY DOCTRINE</span><strong>${partyTactic().name}</strong></div><div><span>EXECUTIONS</span><strong>${state.executions||0}</strong></div><div><span>NEMESIS WINS</span><strong>${state.nemesisVictories||0}</strong></div><div><span>ELITE WINS</span><strong>${state.eliteVictories||0}</strong></div><div><span>CONSTELLATION</span><strong>${talentCount()}/${Object.keys(TALENTS).length}</strong></div><div><span>LEVEL</span><strong>${state.player.level}</strong></div><div><span>VICTORIES</span><strong>${state.totalBattles}</strong></div><div><span>WEAPONS</span><strong>${state.player.weapons.length}</strong></div><div><span>GUILD QUESTS</span><strong>${claimed}/6</strong></div><div><span>LORE</span><strong>${state.counters.lore}/${TOTAL_LORE}</strong></div><div><span>AREAS</span><strong>${state.visitedLocations.length}/${Object.keys(locations).length}</strong></div><div><span>STORY</span><strong>100%</strong></div>`;ui.ending.classList.remove('hidden');updateTrials();addLog('The Ember Crown is sealed by the will of the Seven Roads.',true);chord([392,523,659,784,1047,1319]);saveGame(true);}
 
   function toggleSound(){state.soundOn=!state.soundOn;ui.sound.textContent=state.soundOn?'♪ SOUND':'× MUTED';ui.sound.setAttribute('aria-pressed',String(state.soundOn));if(state.soundOn)beep(660);}
 
@@ -1904,8 +2755,8 @@
   document.querySelectorAll('[data-difficulty]').forEach(button=>button.addEventListener('click',()=>{pendingDifficulty=button.dataset.difficulty||'adventurer';document.querySelectorAll('[data-difficulty]').forEach(card=>card.classList.toggle('selected',card===button));beep(420,.05,'square',.02);showToast(`WORLD TIER ${DIFFICULTIES[pendingDifficulty].tier} · ${DIFFICULTIES[pendingDifficulty].name}`);}));
   document.querySelectorAll('[data-move]').forEach(button=>button.addEventListener('pointerdown',()=>{if(document.body.classList.contains('mobile-device'))return;const directions={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};move(...directions[button.dataset.move]);}));
   document.querySelectorAll('[data-action]').forEach(button=>button.addEventListener('click',()=>battleAction(button.dataset.action)));
-  ui.start.addEventListener('click',startNewGame);ui.continueBtn.addEventListener('click',loadGame);ui.dialogueNext.addEventListener('click',nextDialogue);ui.action.addEventListener('click',interact);ui.sound.addEventListener('click',toggleSound);ui.save.addEventListener('click',()=>saveGame(false));ui.reset.addEventListener('click',resetGame);ui.gearBtn.addEventListener('click',openGear);ui.gearClose.addEventListener('click',closeGear);ui.buildBtn.addEventListener('click',openBuild);ui.buildClose.addEventListener('click',closeBuild);ui.talentResetBtn.addEventListener('click',retrainTalents);ui.sheetBtn.addEventListener('click',openSheet);ui.sheetClose.addEventListener('click',closeSheet);ui.campBtn.addEventListener('click',openCamp);ui.campClose.addEventListener('click',closeCamp);document.querySelectorAll('[data-camp]').forEach(button=>button.addEventListener('click',()=>campAction(button.dataset.camp)));document.getElementById('mobileCampBtn')?.addEventListener('click',openCamp);ui.shopClose.addEventListener('click',closeShop);ui.timingHit.addEventListener('click',()=>confirmTimingAttack(false));ui.explore.addEventListener('click',()=>{ui.ending.classList.add('hidden');drawWorld();});ui.eventAttempt.addEventListener('click',()=>attemptRoadEvent(false));ui.eventInspire.addEventListener('click',()=>attemptRoadEvent(true));ui.eventLeave.addEventListener('click',closeRoadEvent);
+  ui.start.addEventListener('click',startNewGame);ui.continueBtn.addEventListener('click',loadGame);ui.dialogueNext.addEventListener('click',nextDialogue);ui.action.addEventListener('click',interact);ui.sound.addEventListener('click',toggleSound);ui.save.addEventListener('click',()=>saveGame(false));ui.reset.addEventListener('click',resetGame);ui.gearBtn.addEventListener('click',openGear);ui.gearClose.addEventListener('click',closeGear);ui.buildBtn.addEventListener('click',openBuild);ui.buildClose.addEventListener('click',closeBuild);ui.talentResetBtn.addEventListener('click',retrainTalents);ui.sheetBtn.addEventListener('click',openSheet);ui.sheetClose.addEventListener('click',closeSheet);ui.campBtn.addEventListener('click',openCamp);ui.campClose.addEventListener('click',closeCamp);document.querySelectorAll('[data-camp]').forEach(button=>button.addEventListener('click',()=>campAction(button.dataset.camp)));document.getElementById('mobileCampBtn')?.addEventListener('click',openCamp);ui.shopClose.addEventListener('click',closeShop);ui.timingHit.addEventListener('click',()=>confirmTimingAttack(false));ui.explore.addEventListener('click',()=>{ui.ending.classList.add('hidden');drawWorld();updateTrials();});ui.eventAttempt.addEventListener('click',()=>attemptRoadEvent(false));ui.eventInspire.addEventListener('click',()=>attemptRoadEvent(true));ui.eventLeave.addEventListener('click',closeRoadEvent);
   window.addEventListener('beforeunload',()=>{if(state.started&&state.player.job)saveGame(true);});
 
-  resetWorld();renderJobSelection();renderLog();updateHud();animate();
+  resetWorld();renderJobSelection();renderLog();updateHud();updateTrials();animate();
 })();

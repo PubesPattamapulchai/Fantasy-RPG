@@ -1,0 +1,4 @@
+interface:
+  display_name: "Emberfall Studio"
+  short_description: "Coordinate the Emberfall game development team"
+  default_prompt: "Use $emberfall-studio to implement and verify the requested change with one controller and the appropriate specialists."

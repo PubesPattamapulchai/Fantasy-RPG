@@ -42,9 +42,12 @@
   function stopAll(){[...runtime.held.keys()].forEach(stopHold);}
 
   document.addEventListener('keydown',e=>{
-    if(!e.isTrusted||e.ctrlKey||e.metaKey||e.altKey)return;const s=snap(),key=e.key.toLowerCase();
+    if(!e.isTrusted||e.defaultPrevented||e.ctrlKey||e.metaKey||e.altKey)return;
+    if(e.target.closest?.('select, input, textarea, [contenteditable="true"]'))return;
+    if((e.key==='Enter'||e.key===' ')&&e.target.closest?.('button, a'))return;
+    const s=snap(),key=e.key.toLowerCase();
     if(s?.inBattle&&actionKeys[key]){const action=actionKeys[key],btn=visibleButton(action);if((!btn||btn.disabled)&&(s.battleLocked||s.timingActive)){queueAction(action);e.preventDefault();e.stopImmediatePropagation();return;}}
-    if(!s?.inBattle&&s?.started&&moveKeys.has(key)&&!e.repeat){runtime.path=[];startHold(e.key);}
+    if(!s?.inBattle&&s?.started&&moveKeys.has(key)&&!e.repeat){runtime.path=[];runtime.interact=null;startHold(e.key);}
   },true);
   document.addEventListener('keyup',e=>stopHold(e.key),true);
   window.addEventListener('blur',stopAll);document.addEventListener('visibilitychange',()=>{if(document.hidden)stopAll();});
@@ -82,8 +85,9 @@
 
   function startPath(tile){
     const s=snap();if(!s?.started||s.inBattle||overlayOpen())return;const actor=actorAt(s,tile);let path,target=tile,interact=false;
-    if(actor&&['npc','chest','node'].includes(actor.kind)){const adj=bestAdjacent(s,actor);if(!adj)return;path=adj.path;target=adj.target;interact=true;}else path=pathfind(s,tile);
+    if(actor&&['npc','chest','node'].includes(actor.kind)){const adj=bestAdjacent(s,actor);if(!adj)return;path=adj.path;target=adj.target;interact={id:actor.id,kind:actor.kind,location:s.location};}else path=pathfind(s,tile);
     if(!path)return;runtime.path=path;runtime.goal=target;runtime.interact=interact;runtime.timer=0;showPing(tile,actor?'interact':'move');
+    if(!path.length && interact){ runtime.interact=null; window.EmberfallBridge?.interact?.(interact.id,interact.kind); }
   }
 
   function showPing(tile,kind){
@@ -92,10 +96,11 @@
   }
 
   function updatePath(dt){
-    if(!runtime.path.length)return;const s=snap();if(!s?.started||s.inBattle||overlayOpen()){runtime.path=[];return;}runtime.timer-=dt;if(runtime.timer>0)return;
+    if(!runtime.path.length)return;const s=snap();if(!s?.started||s.inBattle||overlayOpen()){runtime.path=[];runtime.interact=null;return;}runtime.timer-=dt;if(runtime.timer>0)return;
     const next=runtime.path[0],dx=next.x-s.player.x,dy=next.y-s.player.y;if(Math.abs(dx)+Math.abs(dy)!==1){runtime.path=[];return;}
     document.dispatchEvent(new KeyboardEvent('keydown',{key:moveKey(dx,dy),bubbles:true,cancelable:true}));runtime.timer=.10;
-    setTimeout(()=>{const now=snap();if(!now||!runtime.path.length)return;if(now.player.x===next.x&&now.player.y===next.y){runtime.path.shift();if(!runtime.path.length&&runtime.interact){runtime.interact=false;setTimeout(()=>document.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true})),85);}}else{runtime.path=[];runtime.interact=false;}},74);
+    const path=runtime.path;
+    setTimeout(()=>{const now=snap();if(!now||runtime.path!==path||!path.length)return;if(now.player.x===next.x&&now.player.y===next.y){path.shift();if(!path.length&&runtime.interact){const target=runtime.interact;runtime.interact=null;if(now.location===target.location&&!now.inBattle&&!overlayOpen())window.EmberfallBridge?.interact?.(target.id,target.kind);}}else{runtime.path=[];runtime.interact=null;}},74);
   }
 
   function installPointer(){

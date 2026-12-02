@@ -1,0 +1,9 @@
+# The primary session is the project's only studio_controller.
+# Role files under agents/ provide the specialist model and instructions.
+model = "gpt-6.2-astra"
+model_reasoning_effort = "high"
+
+[agents]
+enabled = true
+# Excludes the primary session: one controller + up to three specialists.
+max_concurrent_threads_per_session = 3

@@ -9,9 +9,15 @@
   document.querySelector('.screen-wrap')?.appendChild(overlay);
   const flashEl=$('.combat-fx2d-flash',overlay),textLayer=$('.combat-fx2d-text-layer',overlay),bossBanner=$('.boss-cinematic-banner',overlay),flowChip=$('#flowSurgeChip',overlay),reactionBanner=$('#reactionBanner2d',overlay);
 
-  function save(){try{localStorage.setItem(prefsKey,JSON.stringify(prefs))}catch(_){}}
-  function pulse(cls='hit',ms=150){if(!prefs.flash||document.body.classList.contains('pref-reduced-motion'))return;flashEl.className=`combat-fx2d-flash ${cls}`;setTimeout(()=>flashEl.className='combat-fx2d-flash',ms);}
-  function shake(amount=7){if(!prefs.shake||document.body.classList.contains('pref-reduced-motion'))return;window.Emberfall2D?.shake?.(amount);}
+  const systemMotion=matchMedia('(prefers-reduced-motion: reduce)');
+  function syncPreferences(){
+    for(const key of ['flash','shake','text']){
+      document.body.classList.toggle('pref-fx-'+key+'-off',!prefs[key]);
+    }
+  }
+  function save(){syncPreferences();try{localStorage.setItem(prefsKey,JSON.stringify(prefs))}catch(_){}}
+  function pulse(cls='hit',ms=150){if(!prefs.flash||systemMotion.matches||document.body.classList.contains('pref-reduced-motion'))return;flashEl.className=`combat-fx2d-flash ${cls}`;setTimeout(()=>flashEl.className='combat-fx2d-flash',ms);}
+  function shake(amount=7){if(!prefs.shake||systemMotion.matches||document.body.classList.contains('pref-reduced-motion'))return;window.Emberfall2D?.shake?.(amount);}
   function floatText(text,target='enemy',kind='damage'){
     if(!prefs.text)return;const el=document.createElement('div');el.className=`fx2d-float ${kind}`;el.textContent=text;el.style.left=target==='hero'?'29%':'72%';el.style.top=kind==='heal'?'48%':'43%';textLayer.appendChild(el);setTimeout(()=>el.remove(),950);
   }
@@ -52,12 +58,12 @@
 
   function addSettings(){
     const grid=$('.settings-grid');if(!grid||$('#fx2dBloodSetting')){if(!grid)setTimeout(addSettings,250);return;}
-    const make=(id,title,desc,key)=>{const b=document.createElement('button');b.id=id;b.className='setting-card';b.type='button';b.innerHTML=`<span><strong>${title}</strong><small>${desc}</small></span><b>${prefs[key]?'ON':'OFF'}</b>`;b.addEventListener('click',()=>{prefs[key]=!prefs[key];b.querySelector('b').textContent=prefs[key]?'ON':'OFF';save();});grid.appendChild(b);};
+    const make=(id,title,desc,key)=>{const b=document.createElement('button');b.id=id;b.className='setting-card';b.type='button';b.innerHTML=`<span><strong>${title}</strong><small>${desc}</small></span><b>${prefs[key]?'ON':'OFF'}</b>`;b.setAttribute('aria-pressed',String(prefs[key]));b.addEventListener('click',()=>{prefs[key]=!prefs[key];b.setAttribute('aria-pressed',String(prefs[key]));b.querySelector('b').textContent=prefs[key]?'ON':'OFF';save();});grid.appendChild(b);};
     make('fx2dBloodSetting','BLOOD & IMPACT FX','Disable blood mist while keeping hit sparks.','blood');
     make('fx2dFlashSetting','SCREEN FLASH','Cinematic flashes for parries, ultimates and executions.','flash');
     make('fx2dShakeSetting','CAMERA IMPACT','Screen shake for heavy combat impacts.','shake');
     make('fx2dTextSetting','COMBAT TEXT','Floating damage and critical feedback.','text');
   }
 
-  addSettings();syncFlow();
+  syncPreferences();addSettings();syncFlow();
 })();
