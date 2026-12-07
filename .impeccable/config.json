@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "expedition.css"
+        ],
+        "createdAt": "2026-12-07T07:31:53.576Z",
+        "reason": "Design review: the two matches are the paired top and bottom bevel of the clipped pixel-art d20 die, including its natural-1 palette."
+      }
+    ]
+  }
+}

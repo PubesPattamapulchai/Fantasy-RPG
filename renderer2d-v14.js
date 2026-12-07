@@ -12,6 +12,8 @@
   const display=canvas.getContext('2d',{alpha:false,desynchronized:true})||canvas.getContext('2d');
   let ctx=display;
   if(!ctx){canvas.remove();legacy.style.opacity='1';legacy.style.pointerEvents='auto';return;}
+  const spriteLayer=document.createElement('canvas');
+  const spriteContext=spriteLayer.getContext('2d');
 
   const TAU=Math.PI*2;
   const MAX_PARTICLES=180;
@@ -124,6 +126,15 @@
     stops.forEach(([at,color])=>g.addColorStop(at,color));
     return g;
   }
+  function pixelShade(x1,y1,x2,y2,...stops){
+    const g=ctx.createLinearGradient(x1,y1,x2,y2);
+    for(let i=1;i<stops.length;i++){
+      const edge=(stops[i-1][0]+stops[i][0])*.5;
+      g.addColorStop(edge,stops[i-1][1]);
+      g.addColorStop(edge,stops[i][1]);
+    }
+    return g;
+  }
   function paintedLayer(w,h,scale,paint){
     const layer=document.createElement('canvas');
     layer.width=Math.ceil(w*scale);
@@ -137,6 +148,37 @@
       paint();
     }finally{ctx=previous;}
     return layer;
+  }
+  function drawPixelLayer(layer,...rect){
+    ctx.save();
+    ctx.imageSmoothingEnabled=false;
+    ctx.drawImage(layer,...rect);
+    ctx.restore();
+  }
+  function drawPixelSprite(x,y,size,paint){
+    if(!spriteContext)throw new Error('Unable to allocate the sprite surface.');
+    // Use a shared, local surface so depth-sorted actors can interleave with full-resolution scenery.
+    const pixel=size>76?3:2;
+    const marginX=Math.ceil(size*1.12/pixel);
+    const marginTop=Math.ceil(size*1.36/pixel);
+    const width=marginX*2,height=marginTop+Math.ceil(size*.36/pixel);
+    if(spriteLayer.width<width)spriteLayer.width=width;
+    if(spriteLayer.height<height)spriteLayer.height=height;
+    spriteContext.setTransform(1,0,0,1,0,0);
+    spriteContext.clearRect(0,0,width,height);
+    spriteContext.setTransform(1/pixel,0,0,1/pixel,marginX,marginTop);
+    const previous=ctx;
+    ctx=spriteContext;
+    ctx.save();
+    try{paint();}
+    finally{ctx.restore();ctx=previous;}
+    const left=Math.round(x/pixel)*pixel-marginX*pixel;
+    const top=Math.round(y/pixel)*pixel-marginTop*pixel;
+    drawPixelLayer(spriteLayer,0,0,width,height,left,top,width*pixel,height*pixel);
+  }
+  function pixelShadow(x,y,rx,ry){
+    oval('rgba(9,12,17,.36)',x,y,rx,ry);
+    oval('rgba(9,12,17,.40)',x,y,rx*.72,ry*.57);
   }
 
   function metrics(s){
@@ -475,8 +517,18 @@
     ctx.restore();
   }
 
-  function drawChest2d(x,y,z,p){shadow(x,y+z*.12,z*.28,z*.07,.30);const g=ctx.createLinearGradient(x-z*.25,y-z*.32,x+z*.25,y);g.addColorStop(0,'#a56f32');g.addColorStop(1,'#4f2f1e');ctx.fillStyle=g;roundRect(ctx,x-z*.28,y-z*.28,z*.56,z*.30,z*.05);ctx.fill();ctx.strokeStyle='#d6a657';ctx.lineWidth=Math.max(1.5,z*.025);ctx.stroke();ctx.fillStyle='#f2ce72';ctx.fillRect(x-z*.035,y-z*.18,z*.07,z*.12);}
-  function drawNode2d(node,x,y,z,p,time){const t=String(node?.type||'').toLowerCase();shadow(x,y+z*.12,z*.22,z*.06,.22);ctx.save();const pulse=.72+Math.sin(time*4)*.16;ctx.shadowBlur=quality().detail*8;ctx.shadowColor=t.includes('ore')||t.includes('crystal')?'#76dfff':t.includes('lore')?'#c8a6ff':p.accent;
+  function drawChest2d(x,y,z){
+    pixelShadow(x,y+z*.10,z*.33,z*.09);
+    poly('#22191b',x-z*.34,y-z*.26,x-z*.26,y-z*.38,x+z*.24,y-z*.38,x+z*.33,y-z*.27,x+z*.33,y+z*.07,x-z*.34,y+z*.07);
+    poly('#b98542',x-z*.29,y-z*.25,x-z*.24,y-z*.33,x+z*.22,y-z*.33,x+z*.29,y-z*.25);
+    ctx.fillStyle='#714127';ctx.fillRect(x-z*.29,y-z*.24,z*.58,z*.26);
+    ctx.fillStyle='#a16737';ctx.fillRect(x-z*.29,y-z*.24,z*.58,z*.11);
+    ctx.fillStyle='#ddb465';
+    for(const offset of [-.24,.17])ctx.fillRect(x+z*offset,y-z*.32,z*.065,z*.32);
+    ctx.fillRect(x-z*.055,y-z*.16,z*.11,z*.12);
+    ctx.fillStyle='#31221b';ctx.fillRect(x-z*.022,y-z*.12,z*.044,z*.045);
+  }
+  function drawNode2d(node,x,y,z,p,time){const t=String(node?.type||'').toLowerCase();pixelShadow(x,y+z*.12,z*.22,z*.06);ctx.save();const pulse=.72+Math.sin(time*4)*.16;
     if(t==='herb'){ctx.strokeStyle='#65be7c';ctx.lineWidth=z*.045;for(const dx of [-.10,0,.10]){ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo(x+z*dx,y-z*.20,x+z*dx*1.5,y-z*.38);ctx.stroke();}}
     else if(t.includes('ore')||t.includes('crystal')){ctx.fillStyle='#78d8ee';ctx.globalAlpha=pulse;for(const dx of [-.13,0,.14]){ctx.beginPath();ctx.moveTo(x+z*dx,y);ctx.lineTo(x+z*(dx+.08),y-z*(.25+Math.abs(dx)));ctx.lineTo(x+z*(dx+.15),y);ctx.closePath();ctx.fill();}}
     else if(t==='lore'){ctx.fillStyle='#8d78a8';roundRect(ctx,x-z*.20,y-z*.40,z*.40,z*.42,z*.04);ctx.fill();ctx.strokeStyle='#e1c5ff';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(x,y-z*.20,z*.08,0,TAU);ctx.stroke();}
@@ -491,7 +543,15 @@
       poly('#fff5d9',x,cy-z*.117,x+z*.05,cy,x,cy+z*.093,x-z*.05,cy);
     }else {ctx.strokeStyle=p.accent;ctx.lineWidth=2;ctx.globalAlpha=pulse;ctx.beginPath();ctx.arc(x,y-z*.18,z*.19,0,TAU);ctx.stroke();ctx.beginPath();ctx.moveTo(x,y-z*.42);ctx.lineTo(x+z*.18,y-z*.08);ctx.lineTo(x-z*.18,y-z*.08);ctx.closePath();ctx.stroke();}
     ctx.restore();}
-  function drawShrine2d(x,y,z,p,time){shadow(x,y+z*.14,z*.30,z*.08,.28);ctx.fillStyle='#59616c';ctx.fillRect(x-z*.10,y-z*.34,z*.20,z*.38);ctx.fillStyle='#8793a2';ctx.fillRect(x-z*.20,y,z*.40,z*.08);ctx.save();ctx.globalCompositeOperation='screen';ctx.shadowBlur=26;ctx.shadowColor='#70ddff';ctx.fillStyle=`rgba(112,221,255,${.55+Math.sin(time*3)*.12})`;ctx.beginPath();ctx.moveTo(x,y-z*.66);ctx.lineTo(x+z*.09,y-z*.34);ctx.lineTo(x,y-z*.20);ctx.lineTo(x-z*.09,y-z*.34);ctx.closePath();ctx.fill();ctx.restore();}
+  function drawShrine2d(x,y,z,time){
+    pixelShadow(x,y+z*.14,z*.30,z*.08);
+    ctx.fillStyle='#43475a';ctx.fillRect(x-z*.13,y-z*.33,z*.26,z*.35);
+    ctx.fillStyle='#8c9baa';ctx.fillRect(x-z*.20,y,z*.40,z*.08);
+    const cy=y-z*(.45+Math.sin(time*3)*.04);
+    poly('#2c5977',x,cy-z*.26,x+z*.14,cy,x,cy+z*.20,x-z*.14,cy);
+    poly('#6bc5df',x,cy-z*.20,x+z*.09,cy,x,cy+z*.15,x-z*.09,cy);
+    ctx.fillStyle='#d2f5f5';ctx.fillRect(x-z*.026,cy-z*.07,z*.052,z*.087);
+  }
   function drawExit2d(exit,x,y,z,time){
     const open=exit?.unlocked,col=open?'#a3eced':'#fec09b';
     const pulse=1+Math.sin(time*4)*.04;
@@ -510,36 +570,39 @@
   }
 
   function drawHumanoid(x,y,z,colors,time,action,hero=false){
+    drawPixelSprite(x,y,z,()=>paintHumanoid(z,colors,time,action,hero));
+  }
+  function paintHumanoid(z,colors,time,action,hero){
     const [hair='#2d3646',skin='#d2a179',cloth='#526a85',trim='#82c7ef']=colors||[];
     const pulse=actionPulse(action);
     const lunge=action?.type==='dodge'?-.38:['attack','skill1','skill2','weaponTechnique','burst','execute'].includes(action?.type)?.38:0;
-    const xx=x+z*lunge*pulse,bob=Math.sin(time*3)*z*.011;
-    shadow(xx,y+z*.10,z*.41,z*.11,.65);
+    const xx=z*lunge*pulse,bob=Math.sin(time*3)*z*.011;
+    pixelShadow(xx,z*.10,z*.41,z*.11);
     ctx.save();
-    ctx.translate(xx,y+bob-pulse*z*.028);
+    ctx.translate(xx,bob-pulse*z*.028);
     ctx.scale(z,z);
     if(hero){
       ctx.strokeStyle=rgba(trim,.84);
       ctx.lineWidth=.030;
       ctx.beginPath();ctx.ellipse(0,.08,.29,.084,0,0,TAU);ctx.stroke();
     }
-    const cape=gradient(-.30,-.68,.34,.12,[0,cloth],[.48,hair],[1,'#1b252b']);
+    const cape=pixelShade(-.30,-.68,.34,.12,[0,cloth],[.48,hair],[1,'#1b252b']);
     poly('#202329',-.18,-.25,-.03,-.26,-.042,.031,-.08,.091,-.24,.091,-.24,.045,-.155,.015);
     poly('#283138',.025,-.24,.161,-.23,.158,.026,.234,.052,.230,.089,.086,.09);
     poly(cape,-.26,-.65,-.04,-.73,.235,-.61,.248,-.36,.369,.060,.058,-.013,-.085,.041,-.353,.063,-.272,-.24);
     poly(rgba(trim,.29),-.275,-.600,-.245,-.55,-.255,-.35,-.352,.049,-.371,.065,-.318,-.23);
-    const armor=gradient(-.25,-.62,.28,-.14,[0,'#d4c6a3'],[.24,cloth],[.62,hair],[1,'#1d242b']);
+    const armor=pixelShade(-.25,-.62,.28,-.14,[0,trim],[.24,cloth],[.62,hair],[1,'#1d242b']);
     poly(armor,-.218,-.57,-.12,-.617,.11,-.61,.244,-.55,.154,-.343,.147,-.208,-.172,-.211,-.15,-.35);
-    poly(gradient(-.20,-.55,.21,-.32,[0,cloth],[1,'#31373a']),-.220,-.573,-.14,-.53,-.167,-.359,-.246,-.243,-.309,-.26,-.297,-.424);
+    poly(pixelShade(-.20,-.55,.21,-.32,[0,cloth],[1,'#31373a']),-.220,-.573,-.14,-.53,-.167,-.359,-.246,-.243,-.309,-.26,-.297,-.424);
     poly(armor,.167,-.576,.26,-.54,.307,-.39,.252,-.235,.175,-.257,.208,-.42);
     poly(rgba(trim,.72),-.216,-.55,-.179,-.531,-.214,-.428,-.252,-.415,-.262,-.449);
     poly('#3f2b24',-.178,-.292,.155,-.313,.15,-.244,-.174,-.228);
     poly('#bf9860',-.041,-.299,.025,-.303,.040,-.244,-.04,-.239);
     poly('#3f2b24',-.018,-.283,.007,-.286,.011,-.262,-.018,-.260);
-    const face=gradient(-.1,-.82,.15,-.66,[0,'#f6d9a3'],[.55,skin],[1,'#795344']);
+    const face=pixelShade(-.1,-.82,.15,-.66,[0,'#f6d9a3'],[.55,skin],[1,'#795344']);
     poly(hair,-.17,-.79,-.17,-.91,-.087,-.99,.077,-.978,.16,-.884,.141,-.696,-.044,-.651);
     poly(face,-.096,-.863,.084,-.894,.128,-.799,.162,-.764,.122,-.745,.095,-.682,-.014,-.681,-.088,-.735);
-    poly(gradient(-.155,-.93,.09,-.70,[0,'#d7b986'],[.23,hair],[1,'#211d20']),-.168,-.802,-.167,-.918,-.088,-.999,.067,-.985,.155,-.886,.087,-.853,.030,-.895,-.052,-.835,-.076,-.748,-.144,-.705);
+    poly(pixelShade(-.155,-.93,.09,-.70,[0,'#d7b986'],[.23,hair],[1,'#211d20']),-.168,-.802,-.167,-.918,-.088,-.999,.067,-.985,.155,-.886,.087,-.853,.030,-.895,-.052,-.835,-.076,-.748,-.144,-.705);
     if(quality().detail>0){
       poly('#5f4640',.037,-.812,.103,-.822,.112,-.799,.047,-.788);
       poly(rgba('#f9e5bd',.54),.101,-.783,.147,-.764,.114,-.76);
@@ -549,7 +612,7 @@
     }
     if(hero){
       ctx.save();ctx.translate(.264,-.24);ctx.rotate(.52+pulse*1.13);
-      const steel=gradient(-.062,-.60,.07,-.07,[0,'#f7efd6'],[.51,trim],[1,'#8b969a']);
+      const steel=pixelShade(-.062,-.60,.07,-.07,[0,'#f7efd6'],[.51,trim],[1,'#8b969a']);
       poly('#171c25',-.063,-.114,-.059,-.46,0,-.60,.059,-.46,.064,-.116);
       poly(steel,-.040,-.134,-.042,-.456,0,-.568,.040,-.457,.041,-.137);
       poly('#fff4d7',-.005,-.155,-.005,-.473,0,-.568,.016,-.466,.015,-.155);
@@ -569,10 +632,13 @@
   }
 
   function drawEnemy(e,x,y,z,time,action){
+    drawPixelSprite(x,y,z,()=>paintEnemy(e,z,time,action));
+  }
+  function paintEnemy(e,z,time,action){
     const name=`${e?.type||''} ${e?.sprite||''}`.toLowerCase();
     const boss=!!e?.boss,elite=!!e?.elite||!!e?.elite2,scale=boss?1.13:1;
     const pulse=actionPulse(action);
-    const xx=x-pulse*z*.19;
+    const xx=-pulse*z*.19;
     const slime=/slime|sludge/.test(name),bird=/harpy|roc|bat|bird/.test(name);
     const beast=/wolf|rat|wyrm|hydra|toad|crawler|beast|scarab/.test(name);
     const caster=/wraith|mage|wisp|shade|devourer/.test(name);
@@ -580,17 +646,17 @@
     const earth=beast||slime;
     const body=crystal?'#65899b':earth?'#677847':caster?'#675a8f':'#826a60';
     const accent=crystal?'#c9eaff':earth?'#ddf3a7':caster?'#d3a8f6':'#ffc091';
-    shadow(xx,y+z*.09,z*(boss?.53:.40),z*.13,.69);
-    ctx.save();ctx.translate(xx,y);ctx.scale(z*scale,z*scale);
+    pixelShadow(xx,z*.09,z*(boss?.53:.40),z*.13);
+    ctx.save();ctx.translate(xx,0);ctx.scale(z*scale,z*scale);
     if(boss||elite){
       ctx.strokeStyle=rgba(accent,.65);
       ctx.lineWidth=.020;
       ctx.beginPath();ctx.ellipse(0,.08,.46,.13,0,0,TAU);ctx.stroke();
     }
-    const painted=gradient(-.41,-.81,.36,.14,[0,accent],[.35,body],[.64,body],[1,'#201b24']);
-    const highlight=gradient(-.37,-.60,.22,.16,[0,rgba(accent,.71)],[1,rgba(body,.12)]);
+    const painted=pixelShade(-.41,-.81,.36,.14,[0,accent],[.40,body],[1,'#201b24']);
+    const highlight=pixelShade(-.37,-.60,.22,.16,[0,rgba(accent,.71)],[1,rgba(body,.12)]);
     if(slime){
-      ctx.fillStyle=gradient(-.36,-.56,.33,.11,[0,'#b2cb77'],[.43,body],[1,'#29473b']);
+      ctx.fillStyle=pixelShade(0,-.60,0,.11,[0,'#9eaf66'],[.22,body],[.68,'#526340'],[1,'#29473b']);
       ctx.beginPath();ctx.moveTo(-.42,-.02);
       ctx.bezierCurveTo(-.53,-.12,-.29,-.21,-.26,-.49);
       ctx.bezierCurveTo(-.21,-.71,.21,-.69,.27,-.49);
@@ -675,6 +741,9 @@
       if(x<-m.tile||x>state.w+m.tile||y<-m.tile||y>state.h+m.tile)return;
       result.push({y,draw:()=>painter(x,y)});
     }
+    function addSprite(tileX,tileY,size,paint){
+      add(tileX,tileY,(x,y)=>drawPixelSprite(x,y,size,()=>paint(0,0,size)));
+    }
     function mark(label,x,y,height,radius){
       if(!label||!s.player||Math.abs(x-s.player.x)+Math.abs(y-s.player.y)>radius)return;
       labels.push({label,x:(x+.5)*m.tile-state.camX,y:(y+height)*m.tile-state.camY});
@@ -693,12 +762,12 @@
       add(decor.x+.5,decor.y+.75,(x,y)=>drawProp(decor.type,x,y,m.tile*.72,p,time?time+i*.1:0));
     }
     const shrine=zone?.shrine;
-    if(shrine)add(shrine.x+.5,shrine.y+.80,(x,y)=>drawShrine2d(x,y,m.tile*.85,p,time));
+    if(shrine)addSprite(shrine.x+.5,shrine.y+.80,m.tile*.85,(x,y,z)=>drawShrine2d(x,y,z,time));
     for(const chest of zone?.chests||[]){
-      add(chest.x+.5,chest.y+.79,(x,y)=>drawChest2d(x,y,m.tile*.85,p));
+      addSprite(chest.x+.5,chest.y+.79,m.tile*.85,drawChest2d);
     }
     for(const node of zone?.nodes||[]){
-      add(node.x+.5,node.y+.77,(x,y)=>drawNode2d(node,x,y,m.tile*.77,p,time));
+      addSprite(node.x+.5,node.y+.77,m.tile*.77,(x,y,z)=>drawNode2d(node,x,y,z,p,time));
       if(node.type==='encounter')mark(node.name,node.x,node.y,.20,2);
     }
     for(const npc of zone?.npcs||[]){
@@ -759,8 +828,21 @@
 
   function paintArena(s,p){
     const {w,h}=state;
-    drawSky(s,p,0);
+    ctx.fillStyle=pixelShade(0,0,0,h*.52,[0,'#111521'],[.22,p.sky],[.50,p.far],[.79,p.sky],[1,'#141820']);
+    ctx.fillRect(0,0,w,h);
     const biome=s.battleTools?.biome || s.locationData?.biome;
+    const moonX=w*.21,moonY=h*.12,moonSize=Math.min(21,h*.047);
+    oval(rgba(p.accent,.24),moonX,moonY,moonSize+6,moonSize+6);
+    oval(rgba(p.accent,.79),moonX,moonY,moonSize,moonSize);
+    for(let layer=0;layer<2;layer++){
+      ctx.beginPath();ctx.moveTo(0,h);
+      for(let i=0;i<=14;i++){
+        ctx.lineTo(i*w/14,h*(.28+layer*.10-hash(i,layer,4)*.14));
+      }
+      ctx.lineTo(w,h);ctx.closePath();
+      ctx.fillStyle=layer===0?rgba(p.far,.96):rgba('#121923',.90);
+      ctx.fill();
+    }
     const wooded=['grass','forest','marsh','oasis'].includes(biome);
     const built=['city','mountainCity','desertCity','starCity','citadel'].includes(biome);
     const columns=quality().detail===0?8:14;
@@ -771,13 +853,14 @@
       else if(built)drawBuilding(x,y,size,p,i,biome);
       else drawRock(x,y,size,p,i,biome);
     }
-    const floor=gradient(0,h*.31,0,h,[0,rgba(p.ground,.94)],[1,'#101518']);
+    const floor=pixelShade(0,h*.31,0,h,[0,p.path],[.23,p.ground],[.52,'#25302d'],[.76,'#1b2325'],[1,'#101518']);
     poly(floor,0,h*.44,w*.24,h*.37,w*.73,h*.39,w,h*.43,w,h,0,h);
     if(quality().detail){
       for(let i=0;i<190*quality().detail;i++){
         const x=hash(i,30)*w,y=h*(.43+.57*hash(i,31));
-        const size=(y/h-.40)*23*hash(i,32);
-        oval(rgba(i%3?p.path:p.fog,i%3?.19:.11),x,y,size,Math.max(.45,size*.21),.1);
+        const size=3*Math.max(1,Math.round((y/h-.30)*6*hash(i,32)));
+        ctx.fillStyle=rgba(i%3?p.path:p.fog,i%3?.31:.17);
+        ctx.fillRect(Math.round(x/3)*3,Math.round(y/3)*3,size,3);
       }
     }
   }
@@ -810,13 +893,25 @@
     }
   }
 
+  function drawBattleTarget(s,x,y,size,color,time){
+    drawPixelSprite(x,y,size,()=>{
+      drawFieldConditions(s,0,0,size,time);
+      ctx.strokeStyle=rgba(color,.76);
+      ctx.lineWidth=s.battleEnemy?.intent==='ultimate'?4:2;
+      const pulse=1+Math.sin(time*5)*.06;
+      ctx.beginPath();
+      ctx.ellipse(0,4,size*.45*pulse,size*.14*pulse,0,0,TAU);
+      ctx.stroke();
+    });
+  }
+
   function drawBattle(s,dt,time){
     const biome=s.battleTools?.biome || s.locationData?.biome;
     const p=palettes[biome]||palette(s), {w,h}=state;
     if(!arena || arena.biome!==biome){
-      arena={biome,layer:paintedLayer(w,h,state.dpr,()=>paintArena(s,p))};
+      arena={biome,layer:paintedLayer(w,h,1/3,()=>paintArena(s,p))};
     }
-    ctx.drawImage(arena.layer,0,0,w,h);
+    drawPixelLayer(arena.layer,0,0,w,h);
     const intent=s.battleEnemy?.intent||'attack';
     const aura={ultimate:'#ff4057',hex:'#b877ff',mend:'#72dc99',brace:'#7dc8ff'};
     const color=aura[intent]||'#e9a56a';
@@ -826,19 +921,18 @@
     const x=enemy.left+enemy.width/2-surface.left, y=enemy.top-surface.top-8;
     const heroX=hero.left+hero.width/2-surface.left, heroY=hero.top-surface.top-6;
     const fighterSize=Math.min(w*.21,scene.height*.45,150);
-    drawFieldConditions(s,x,y,fighterSize,time);
-    ctx.save();
-    ctx.strokeStyle=rgba(color,.68);
-    ctx.lineWidth=intent==='ultimate'?4:2;
-    const pulse=1+Math.sin(time*5)*.06;
-    ctx.beginPath();
-    ctx.ellipse(x,y+4,fighterSize*.45*pulse,fighterSize*.14*pulse,0,0,TAU);
-    ctx.stroke();
-    ctx.restore();
+    drawBattleTarget(s,x,y,fighterSize,color,time);
     if(s.companion)drawHumanoid(heroX-fighterSize*.39,heroY+5,fighterSize*.67,['#303743','#cfa17b','#4d6680','#8bd9ec'],time,null,false);
     drawHumanoid(heroX,heroY,fighterSize,s.heroColors,time,state.heroAction,true);
     drawEnemy(s.battleEnemy,x,y,s.battleEnemy?.boss?fighterSize*1.19:fighterSize,time,state.enemyAction);
-    drawAtmosphere(s,p,time);
+    if(graphics.atmosphere){
+      for(let i=0;i<quality().motes;i++){
+        const x=(hash(i,2)*w+time*(4+i%6))%(w+6);
+        const y=(hash(i,5)*h+time*(2+i%3))%(h+6);
+        ctx.fillStyle=rgba(p.accent,.18+(i%4)*.06);
+        ctx.fillRect(Math.round(x/3)*3,Math.round(y/3)*3,i%5===0?6:3,3);
+      }
+    }
     drawParticles(dt);
   }
 
@@ -850,7 +944,27 @@
       state.particles.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-30,life:.25+Math.random()*.45,max:.7,size:1+Math.random()*4,color});
     }
   }
-  function drawParticles(dt){state.particles=state.particles.filter(p=>{p.life-=dt;if(p.life<=0)return false;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=160*dt;ctx.save();ctx.globalCompositeOperation='screen';ctx.globalAlpha=clamp(p.life/p.max,0,1);ctx.fillStyle=p.color;ctx.shadowBlur=10;ctx.shadowColor=p.color;ctx.beginPath();ctx.arc(p.x,p.y,p.size,0,TAU);ctx.fill();ctx.restore();return true;});}
+  function drawParticles(dt){
+    ctx.save();
+    ctx.globalCompositeOperation='screen';
+    state.particles=state.particles.filter(p=>{
+      p.life-=dt;
+      if(p.life<=0)return false;
+      p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=160*dt;
+      ctx.globalAlpha=clamp(p.life/p.max,0,1);
+      ctx.fillStyle=p.color;
+      const side=3*Math.max(1,Math.round(p.size/1.5));
+      const x=3*Math.round(p.x/3),y=3*Math.round(p.y/3);
+      ctx.fillRect(x,y,side,side);
+      if(side>=6){
+        ctx.globalAlpha*=.45;
+        ctx.fillStyle='#fff2cd';
+        ctx.fillRect(x,y,3,3);
+      }
+      return true;
+    });
+    ctx.restore();
+  }
   function actionDuration(type){return type==='execute'||type==='burst'?650:type==='dodge'?460:380;}
   // Shake itself is not set here - game.js's shakeBattle() is the single trigger for both
   // the DOM battle-scene shake and this canvas shake (via Emberfall2D.shake below), so a hit

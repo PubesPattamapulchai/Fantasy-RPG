@@ -1,5 +1,5 @@
 const PREFIX = 'emberfall-blackstar-2d-v15';
-const CACHE = `${PREFIX}-8-expeditions`;
+const CACHE = `${PREFIX}-9-pixel-art`;
 const CORE = [
   './',
   './index.html',
@@ -25,7 +25,7 @@ const CORE = [
   './mobile.js',
   './manifest.webmanifest',
   './assets/promo.png',
-  './assets/emberfall-valley.webp',
+  './assets/emberfall-valley-pixel.webp',
   './assets/icon-192.png',
   './assets/icon-512.png'
 ];

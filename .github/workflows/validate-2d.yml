@@ -64,7 +64,7 @@ jobs:
               assert token in html, f'missing {token} from index.html'
           for token in ['renderer2d-v14.js','cinematic2d-v14.css','combat-fx2d.js','actionrpg2d.js']:
               assert token in sw, f'missing {token} from service worker'
-          for token in ['i18n.js','locale-th.js','locale-combat.js','locale-frontier.js','locale-expansion.js','campaign-expansion.js','expedition.css','assets/emberfall-valley.webp']:
+          for token in ['i18n.js','locale-th.js','locale-combat.js','locale-frontier.js','locale-expansion.js','campaign-expansion.js','expedition.css','assets/emberfall-valley-pixel.webp']:
               assert token in sw and Path(token).is_file(), f'missing offline asset {token}'
 
           assert 'cinematic2d-v13.js' not in html, 'redundant v13 cinematic JS returned to runtime'

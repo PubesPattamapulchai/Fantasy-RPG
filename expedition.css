@@ -19,7 +19,7 @@ body:has(#titleScreen:not(.hidden)) :is(.masthead, .hud-panel, .log-panel, .mobi
   justify-content: center;
   padding: 28px;
   overflow-y: auto;
-  background: linear-gradient(90deg, rgba(7, 12, 18, .76), rgba(7, 12, 18, .28)), url('assets/emberfall-valley.webp') center / cover;
+  background: linear-gradient(90deg, rgba(7, 12, 18, .46), rgba(7, 12, 18, .18)), url('assets/emberfall-valley-pixel.webp') center / cover;
   backdrop-filter: none;
 }
 .title-screen::before { background: linear-gradient(0deg, rgba(6, 9, 14, .95), transparent 75%); }
@@ -141,6 +141,122 @@ body:has(#titleScreen:not(.hidden)) :is(.masthead, .hud-panel, .log-panel, .mobi
 .trial-checkpoint p { color: #e2e3db; margin: 4px 0; font-size: 13px; line-height: 1.5; }
 .trial-checkpoint-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
 .trial-checkpoint-actions button { min-height: 44px; }
+
+/* Squared iron frames and hard shadows keep the interface in the sprite palette. */
+.screen-wrap:has(#titleScreen:not(.hidden)) {
+  border-radius: 0 !important;
+  border-color: #8f7046 !important;
+  box-shadow: 4px 4px 0 #07090a !important;
+}
+.game-shell :is(.masthead, footer, .hud-panel, .log-panel, .menu-window:not(.atlas-window), .dialogue, .battle-menu, .mobile-controls) {
+  border-radius: 0 !important;
+  border: 2px solid #8f7046 !important;
+  background: #15191d !important;
+  box-shadow: inset 0 0 0 2px #302d29, 4px 4px 0 #07090a !important;
+  backdrop-filter: none !important;
+  scrollbar-color: #8f7046 #15191d;
+}
+.game-shell :is(.pixel-button:not(:where(#atlasCloseBtn)), .utility-key, .action-key, .dpad button, .title-language button,
+  .difficulty-card, .job-card, .companion-card, .equipment-card, .shop-item, .talent-node,
+  .setting-card, .camp-choice, .event-choice, .display-options select) {
+  border-radius: 0 !important;
+  border: 2px solid #766244 !important;
+  background: var(--pixel-button-fill, #22292c) !important;
+  box-shadow: inset 0 2px 0 #45433a, inset 0 -2px 0 #101315, 3px 3px 0 #080a0b !important;
+  text-shadow: 1px 1px 0 #080a0b !important;
+}
+.game-shell .battle-actions [data-action="attack"], .game-shell .battle-actions [data-action^="skill"],
+.game-shell .battle-actions :is([data-action="weaponTechnique"], [data-action="burst"], [data-action="execute"]) {
+  --pixel-button-fill: #542b28;
+}
+.game-shell .battle-actions :is([data-action="guard"], [data-action="dodge"], [data-action="parry"], [data-action="position"]) {
+  --pixel-button-fill: #253d4c;
+}
+.game-shell .battle-actions :is([data-action="companion"], [data-action="partyTactic"], [data-action="reaction"], [data-action="tactic"], [data-action="inspire"]) {
+  --pixel-button-fill: #413254;
+}
+.game-shell .battle-actions :is([data-action="environment"], [data-action="potion"], [data-action="bomb"]) {
+  --pixel-button-fill: #334634;
+}
+.game-shell .battle-actions .pixel-button[data-action] { background: var(--pixel-button-fill, #22292c) !important; }
+.game-shell :is(.pixel-button:not(:where(#atlasCloseBtn)), .utility-key, .action-key, .dpad button, .title-language button,
+  .difficulty-card, .job-card, .companion-card, .equipment-card, .shop-item, .talent-node,
+  .setting-card, .camp-choice, .event-choice):is(:hover, :focus-visible):not(:disabled) {
+  border-color: #e7bd70 !important;
+  background: #39403c !important;
+  box-shadow: inset 0 2px 0 #68604a, inset 0 -2px 0 #191c1a, 3px 3px 0 #080a0b !important;
+  transform: none !important;
+}
+.game-shell :is(.difficulty-card.selected, .title-language button[aria-pressed='true'], .equipment-card.equipped) {
+  border-color: #f1cf83 !important;
+  background: #654522 !important;
+  color: #fff3d7 !important;
+}
+.game-shell :is(.meter, .meter i, .campaign-meter, .campaign-meter i, .portrait,
+  .stat-row, .inventory-grid > div, .material-grid span, .quest-box, .quick-status-card, .derived-grid > div, .record-card, .gear-compare,
+  .difficulty-picker, .weapon-card, .runestone-card, .sigil-card, .location-card,
+  .mobile-status-bar, .mobile-objective, .toast, .companion-token, .d20-token,
+  .battle-menu > p, .intent-timeline, .enemy-intent, .environment-card, .surface-chip, .combat-coach, .action-inspector,
+  .initiative-track, .flow-surge-chip, .reaction-banner-2d, .boss-cinematic-banner, .action-queue-chip) {
+  border-radius: 0 !important;
+}
+.game-shell :is(.meter, .campaign-meter) { box-shadow: inset 2px 2px 0 #080a0b !important; }
+.game-shell :is(.meter i, .campaign-meter i, .flow-surge-chip i) {
+  position: relative;
+  box-shadow: none !important;
+}
+.game-shell :is(.meter i, .campaign-meter i, .flow-surge-chip i)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(90deg, transparent 0 8px, rgba(0,0,0,.26) 8px 10px);
+  animation: none;
+  transform: none;
+}
+.game-shell :is(.title-screen h2, .masthead h1, .menu-window:not(.atlas-window) h2, .panel h2, .fx2d-float) {
+  font-family: 'Courier New', monospace !important;
+  font-weight: 900 !important;
+  text-shadow: 3px 3px 0 #160c08 !important;
+}
+.game-shell .title-screen { image-rendering: pixelated; }
+.game-shell .title-screen::before {
+  background: repeating-linear-gradient(0deg, rgba(8, 10, 12, .09) 0 2px, transparent 2px 4px), linear-gradient(0deg, rgba(6, 9, 14, .87), transparent 75%);
+}
+.game-shell .d20-token {
+  clip-path: polygon(40% 0, 60% 0, 60% 10%, 80% 10%, 80% 20%, 90% 20%, 90% 70%, 80% 70%, 80% 80%, 60% 80%, 60% 90%, 40% 90%, 40% 80%, 20% 80%, 20% 70%, 10% 70%, 10% 20%, 20% 20%, 20% 10%, 40% 10%);
+  background: #d3a95f;
+  box-shadow: inset 0 -9px 0 #9c643a, inset 0 7px 0 #f2d090;
+}
+.game-shell .d20-token.nat1 { background: #602e2d; color: #fff4d3; box-shadow: inset 0 -9px 0 #3f1e20, inset 0 7px 0 #8c4643; }
+.game-shell .portrait-face::after {
+  content: "";
+  position: absolute;
+  top: 7px;
+  left: 5px;
+  width: 4px;
+  height: 4px;
+  background: #302528;
+  box-shadow: 13px 0 #302528;
+}
+.game-shell .enemy-sprite {
+  border-radius: 0;
+  clip-path: polygon(20% 0, 80% 0, 80% 12%, 90% 12%, 90% 28%, 100% 28%, 100% 88%, 90% 88%, 90% 100%, 10% 100%, 10% 88%, 0 88%, 0 28%, 10% 28%, 10% 12%, 20% 12%);
+}
+.game-shell :is(.boss-cinematic-banner, .reaction-banner-2d, .flow-surge-chip, .action-queue-chip) {
+  background: #171821 !important;
+  box-shadow: 3px 3px 0 #08090a !important;
+  backdrop-filter: none;
+}
+.game-shell .combat-fx2d-flash {
+  clip-path: polygon(0 35%, 18% 35%, 18% 20%, 34% 20%, 34% 10%, 66% 10%, 66% 20%, 82% 20%, 82% 35%, 100% 35%, 100% 65%, 82% 65%, 82% 80%, 66% 80%, 66% 90%, 34% 90%, 34% 80%, 18% 80%, 18% 65%, 0 65%);
+}
+.pref-high-contrast .game-shell :is(.hud-panel, .log-panel, .menu-window:not(.atlas-window), .battle-menu, .pixel-button:not(:disabled)) {
+  border-color: #ffe097 !important;
+}
+.game-shell .campfire :is(i, b, span) {
+  clip-path: polygon(40% 0, 60% 0, 60% 25%, 80% 25%, 80% 50%, 100% 50%, 100% 100%, 0 100%, 0 50%, 20% 50%, 20% 25%, 40% 25%);
+  filter: none;
+}
 @media (max-width: 600px) {
   body:has(#titleScreen:not(.hidden)) { padding-bottom: 0; }
   body:has(#titleScreen:not(.hidden)) .game-shell { padding: 0; }
